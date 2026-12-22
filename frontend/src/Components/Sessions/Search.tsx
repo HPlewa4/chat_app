@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./Search.css";
 
@@ -7,14 +7,27 @@ interface SearchProps {
   isDisabled?: boolean;
 }
 
+const DEBOUNCE_MS = 300;
+
 const Search: React.FC<SearchProps> = ({ onSearch, isDisabled }) => {
   const [text, setText] = useState("");
   const { t } = useTranslation();
 
+  const onSearchRef = useRef(onSearch);
+  useEffect(() => {
+    onSearchRef.current = onSearch;
+  }, [onSearch]);
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      onSearchRef.current(text);
+    }, DEBOUNCE_MS);
+
+    return () => clearTimeout(timeoutId);
+  }, [text]);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setText(value);
-    onSearch(value);
+    setText(e.target.value);
   };
 
   return (

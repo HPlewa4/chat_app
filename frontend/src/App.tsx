@@ -6,8 +6,8 @@ import Login from './Components/Login';
 import API from './api';
 import './App.css';
 import {User} from "./types/user"
+import { MessageType } from "./types/message";
 
-type MessageType = { id?: string; user: string; text: string; };
 const POLL_INTERVAL_MS = 15_000;
 
 function App() {
@@ -46,15 +46,8 @@ function App() {
     setMessages(prev => [...prev, newMsg]);
 
     try {
-      const res = await API.post<{ id: string }>('/chat/message', newMsg);
+      await API.post('/chat/message', newMsg);
       await fetchMessages();
-      setMessages(prev =>
-        prev.map(msg => 
-          msg.text === text && msg.user === currentUser.username && !msg.id
-            ? { ...msg, id: res.data.id } 
-            : msg
-        )
-      );
 
       setRefreshTrigger(prev => prev + 1);
     } catch (err) {

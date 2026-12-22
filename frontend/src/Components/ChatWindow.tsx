@@ -6,13 +6,7 @@ import ChatInput from './Chat/ChatInput';
 import ConversationBar from './Chat/ConversationBar';
 import ChatSettings from './Chat/ChatSettings';
 import {User} from "../types/user"
-
-type MessageType = {
-  id?: string;
-  user: string;
-  text: string;
-};
-
+import { MessageType } from "../types/message";
 
 
 interface ChatWindowProps {

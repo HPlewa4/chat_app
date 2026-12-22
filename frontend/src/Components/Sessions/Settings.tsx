@@ -56,9 +56,10 @@ const Settings: React.FC<SettingsProps> = ({ currentUser, setCurrentUser, setOpe
 
     try {
       const res = await API.post(
-        `/users/avatar?email=${currentUser.email}`,
+        "/users/avatar",
         formData,
         {
+          params: { email: currentUser.email },
           headers: {
             "Content-Type": "multipart/form-data",
           },
