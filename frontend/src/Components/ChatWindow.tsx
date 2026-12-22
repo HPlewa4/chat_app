@@ -86,6 +86,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               user={m.user} 
               text={m.text} 
               currentUser={currentUser?.username || ''}
+              profilePic={otherUserProfilePic}
+              isFirstInGroup={i === 0 || messages[i - 1].user !== m.user}
+              isLastInGroup={i === messages.length - 1 || messages[i + 1].user !== m.user}
             />
           ))}
           <div ref={messagesEndRef} />

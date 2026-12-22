@@ -1,5 +1,48 @@
+/* One line in the chat: optional avatar + bubble */
+.msg-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 0 12px;
+}
+
+.msg-row.mine {
+  justify-content: flex-end;
+}
+
+/* Grouping: consecutive messages from the same person sit closer together
+   and their inner corners join, so a run reads as one block. */
+.msg-row.grouped {
+  margin-top: -3px;
+}
+
+/* A little extra space when the speaker changes */
+.msg-row.group-start:not(:first-child) {
+  margin-top: 8px;
+}
+
+.msg-avatar {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.msg-avatar:not(:empty) {
+  background-color: var(--accent-color);
+}
+
+.msg-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .msg {
-  margin: 0 12px;
   padding: 9px 14px;
   max-width: min(70%, 480px);
   width: fit-content;
@@ -11,34 +54,19 @@
 }
 
 .user-message {
-  align-self: flex-end;
   background: var(--message-color-user);
   border-radius: var(--radius-lg) var(--radius-lg) 6px var(--radius-lg);
 }
 
 .other-message {
-  align-self: flex-start;
   background: var(--message-color-other);
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 6px;
 }
 
-/* Grouping: consecutive messages from the same person sit closer
-   together and their inner corners join, so a run reads as one block. */
-.user-message + .user-message,
-.other-message + .other-message {
-  margin-top: -3px;
-}
-
-.user-message + .user-message {
+.msg-row.mine.grouped .msg {
   border-top-right-radius: 6px;
 }
 
-.other-message + .other-message {
+.msg-row.theirs.grouped .msg {
   border-top-left-radius: 6px;
-}
-
-/* A little extra space when the speaker changes */
-.user-message + .other-message,
-.other-message + .user-message {
-  margin-top: 8px;
 }
