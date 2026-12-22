@@ -1,29 +1,44 @@
 .chat-settings {
+  width: 300px;
   padding: 20px;
   background-color: var(--settings-bg);
   color: var(--text-main);
   height: 100%;
-  box-sizing: border-box;
 }
-.setting-group{
-  padding: 3px 10px;
+
+.chat-settings p {
+  color: var(--text-light);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.setting-group {
+  padding: 10px 12px;
+  margin-bottom: 6px;
   display: flex;
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
+  background: var(--surface);
+  border-radius: var(--radius-md);
 }
 
-.buttons{
+.buttons {
   height: 32px;
   width: 32px;
 }
 
 input[type="color"] {
+  margin: 0;
   padding: 0;
   border: none;
-  border-radius: 8px;
+  border-radius: 50%;
   cursor: pointer;
   background: transparent;
+}
+
+input[type="color"]:focus {
+  box-shadow: none;
 }
 
 input[type="color"]::-webkit-color-swatch-wrapper {
@@ -31,6 +46,11 @@ input[type="color"]::-webkit-color-swatch-wrapper {
 }
 
 input[type="color"]::-webkit-color-swatch {
-  border: none;
-  border-radius: 8px;
+  border: 2px solid var(--border-color);
+  border-radius: 50%;
+}
+
+input[type="color"]::-moz-color-swatch {
+  border: 2px solid var(--border-color);
+  border-radius: 50%;
 }

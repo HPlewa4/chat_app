@@ -16,6 +16,7 @@ interface AllChatsProps {
   refreshTrigger: number;
   setActiveOtherUser: (username: string) => void;
   setActiveOtherUserProfilePic: (pic: string | undefined) => void;
+  activeSessionId: string | null;
 }
 
 const AllChats: React.FC<AllChatsProps> = ({ 
@@ -24,7 +25,8 @@ const AllChats: React.FC<AllChatsProps> = ({
   setActiveSessionId,
   refreshTrigger,
   setActiveOtherUser,
-  setActiveOtherUserProfilePic
+  setActiveOtherUserProfilePic,
+  activeSessionId
 }) => {
   const [users, setUsers] = useState<SearchUser[]>([]);
   const [activeSessions, setActiveSessions] = useState<ChatSession[]>([]);
@@ -142,6 +144,7 @@ const AllChats: React.FC<AllChatsProps> = ({
               name={session.username} 
               last_message={session.last_message}
               searching={false}
+              active={session.id === activeSessionId}
               profilePic={session.profile_pic}
               onClick={() => {
                 setActiveSessionId(session.id);

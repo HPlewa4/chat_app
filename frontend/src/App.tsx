@@ -104,6 +104,7 @@ function App() {
                     setActiveOtherUser={setActiveOtherUser}
                     setActiveOtherUserProfilePic={setActiveOtherUserProfilePic}
                     refreshTrigger={refreshTrigger}
+                    activeSessionId={activeSessionId}
                   />
                   <ChatWindow
                     currentUser={currentUser}

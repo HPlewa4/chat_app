@@ -9,12 +9,13 @@ interface UserProps {
   profilePic?: string;
   last_message?: string;
   searching?: boolean;
+  active?: boolean;
   onClick?: () => void;
 }
 
-const User = ({ name, last_message, searching, onClick, profilePic }: UserProps) => {
+const User = ({ name, last_message, searching, active, onClick, profilePic }: UserProps) => {
   return (
-    <div className="search-result" onClick={onClick}>
+    <div className={`search-result ${active ? 'active' : ''}`} onClick={onClick}>
       <div className="main-bar">
         <div className="user-section">
           <div className="user-icon-container">

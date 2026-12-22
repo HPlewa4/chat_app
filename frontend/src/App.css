@@ -2,7 +2,8 @@
   --sidebar-bg: #0d1117;
   --chat-bg: #161b22;
   --settings-bg: #0d1117;
-  --user-bg: #2d3436;
+  --user-bg: #1c2128;
+  --surface: #1c2128;
 
   --accent-color: #2f81f7;
   --message-color-other: #153668;
@@ -11,14 +12,20 @@
   --text-main: #f0f6fc;
   --text-light: #8b949e;
 
-  --border-color: rgba(255, 255, 255, 0.1);
-  --button-color: rgba(255, 255, 255, 0.1);
-  --button-color-hover: rgba(255, 255, 255, 0.2);
+  --border-color: rgba(255, 255, 255, 0.08);
+  --button-color: rgba(255, 255, 255, 0.08);
+  --button-color-hover: rgba(255, 255, 255, 0.16);
 
-  --hover-bg: #21262d;
+  --hover-bg: rgba(255, 255, 255, 0.05);
   --input-bg: #21262d;
-  --scroll: rgba(155, 155, 155, 0.5);
-  --scroll-hover: rgba(100, 100, 100, 0.7);
+  --scroll: rgba(155, 155, 155, 0.35);
+  --scroll-hover: rgba(155, 155, 155, 0.6);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --transition: 0.18s ease;
 }
 
 body {
