@@ -9,6 +9,7 @@ import AddMember from './Chat/AddMember';
 import {User} from "../types/user"
 import { MessageType } from "../types/message";
 import { ActiveChat } from "../types/session";
+import { ImagePlus } from 'lucide-react';
 
 
 interface ChatWindowProps {
@@ -19,6 +20,7 @@ interface ChatWindowProps {
   onLeftChat: () => void;
   messages: MessageType[];
   onSendMessage: (text: string) => Promise<void>;
+  onSendFile: (file: File, text: string) => Promise<void>;
 }
 
 const ChatWindow: React.FC<ChatWindowProps> = ({ 
@@ -29,6 +31,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   onLeftChat,
   messages, 
   onSendMessage,
+  onSendFile,
 }) => {
   const activeSessionId = activeChat?.id ?? null;
 
@@ -37,6 +40,9 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const isScrolledUp = useRef(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const dragDepth = useRef(0);
   const { t } = useTranslation();
   
   const toggleSettings = () => {
@@ -62,7 +68,40 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
   useEffect(() => {
     isScrolledUp.current = false;
+    setPendingFile(null);
   }, [activeSessionId]);
+
+  const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files');
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth.current += 1;
+    setDragging(true);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    if (!hasFiles(e)) return;
+    dragDepth.current -= 1;
+    if (dragDepth.current <= 0) {
+      dragDepth.current = 0;
+      setDragging(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth.current = 0;
+    setDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) setPendingFile(file);
+  };
 
   if (!activeChat || !activeSessionId) {
     return (
@@ -74,7 +113,20 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
 
   return (
     <div className="chat-window">
-      <div className="chat-main-content">
+      <div
+        className="chat-main-content"
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {dragging && (
+          <div className="drop-overlay">
+            <ImagePlus size={40} />
+            <span>{t("attachment.dropHere")}</span>
+          </div>
+        )}
+
         <ConversationBar 
           currentUser={currentUser} 
           setCurrentUser={setCurrentUser} 
@@ -92,6 +144,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               key={m.id || i} 
               user={m.user} 
               text={m.text} 
+              attachment={m.attachment}
+              onImageLoad={() => {
+                if (!isScrolledUp.current) scrollToBottom();
+              }}
               currentUser={currentUser?.username || ''}
               profilePic={activeChat.participantPics[m.user]}
               isFirstInGroup={i === 0 || messages[i - 1].user !== m.user}
@@ -102,11 +158,20 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           <div ref={messagesEndRef} />
         </div>
 
-        <ChatInput onSend={async (text) => {
-          isScrolledUp.current = false; 
-          await onSendMessage(text);
-          scrollToBottom();
-        }} />
+        <ChatInput
+          onSend={async (text) => {
+            isScrolledUp.current = false; 
+            await onSendMessage(text);
+            scrollToBottom();
+          }}
+          onSendFile={async (file, text) => {
+            isScrolledUp.current = false;
+            await onSendFile(file, text);
+            scrollToBottom();
+          }}
+          file={pendingFile}
+          setFile={setPendingFile}
+        />
       </div>
 
       {showAddMember && currentUser && activeChat.isGroup && (

@@ -39,6 +39,16 @@
   "chatInput": {
     "placeholder": "Napisz wiadomość..."
   },
+  "attachment": {
+    "attach": "Dołącz plik",
+    "remove": "Usuń",
+    "captionPlaceholder": "Dodaj podpis...",
+    "dropHere": "Upuść plik, aby wysłać",
+    "tooBig": "Plik może mieć maksymalnie 10 MB",
+    "failed": "Nie udało się wysłać pliku. Spróbuj ponownie.",
+    "download": "Pobierz",
+    "close": "Zamknij"
+  },
   "chatSettings": {
     "title": "Ustawienia czatu",
     "description": "Dostosuj swoje doświadczenie czatu;",

@@ -2,6 +2,9 @@ import React from 'react';
 import { User as UserIcon } from 'lucide-react';
 import './Message.css';
 import { API_BASE_URL } from '../../api';
+import { Attachment } from '../../types/message';
+import ImageAttachment from './ImageAttachment';
+import FileAttachment from './FileAttachment';
 
 interface MessageProps {
   user: string;
@@ -11,9 +14,11 @@ interface MessageProps {
   isFirstInGroup: boolean;
   isLastInGroup: boolean;
   showSenderName?: boolean;
+  attachment?: Attachment | null;
+  onImageLoad?: () => void;
 }
 
-const Message = ({ user, text, currentUser, profilePic, isFirstInGroup, isLastInGroup, showSenderName }: MessageProps) => {
+const Message = ({ user, text, currentUser, profilePic, isFirstInGroup, isLastInGroup, showSenderName, attachment, onImageLoad }: MessageProps) => {
   const isMine = user === currentUser;
 
   return (
@@ -33,9 +38,15 @@ const Message = ({ user, text, currentUser, profilePic, isFirstInGroup, isLastIn
         {showSenderName && !isMine && (
           <span className="msg-sender">{user}</span>
         )}
-        <div className={`msg ${isMine ? 'user-message' : 'other-message'}`}>
-          {text}
-        </div>
+        {attachment && (attachment.is_image
+          ? <ImageAttachment attachment={attachment} sender={user} onLoad={onImageLoad} />
+          : <FileAttachment attachment={attachment} />
+        )}
+        {text && (
+          <div className={`msg ${isMine ? 'user-message' : 'other-message'}`}>
+            {text}
+          </div>
+        )}
       </div>
     </div>
   );

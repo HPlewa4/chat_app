@@ -39,6 +39,16 @@
   "chatInput": {
     "placeholder": "Type a message..."
   },
+  "attachment": {
+    "attach": "Attach a file",
+    "remove": "Remove",
+    "captionPlaceholder": "Add a caption...",
+    "dropHere": "Drop a file to send",
+    "tooBig": "File must be 10 MB or smaller",
+    "failed": "Couldn't send the file. Try again.",
+    "download": "Download",
+    "close": "Close"
+  },
   "chatSettings": {
     "title": "Chat Settings",
     "description": "Customize your chat experience here:",

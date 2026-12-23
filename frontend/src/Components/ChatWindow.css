@@ -16,6 +16,7 @@
 
 /* Wrapper for the actual chat content (Bar, Messages, Input) */
 .chat-main-content {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -59,4 +60,23 @@
   width: 300px;
   opacity: 1;
   visibility: visible;
+}
+
+/* Shown while a file is dragged over the chat */
+.drop-overlay {
+  position: absolute;
+  inset: 8px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 2px dashed var(--accent-color);
+  border-radius: var(--radius-lg);
+  background: rgba(13, 17, 23, 0.85);
+  color: var(--text-main);
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
 }

@@ -55,6 +55,19 @@ function App() {
     }
   };
 
+  const sendFile = async (file: File, text: string) => {
+    if (!activeSessionId || !currentUser) return;
+
+    const form = new FormData();
+    form.append('user', currentUser.username);
+    form.append('text', text);
+    form.append('file', file);
+
+    await API.post(`/chat/session/${activeSessionId}/attachments`, form);
+    await fetchMessages();
+    setRefreshTrigger(prev => prev + 1);
+  };
+
   useEffect(() => {
     if (currentUser) {
       localStorage.setItem('chat_user', JSON.stringify(currentUser));
@@ -118,6 +131,7 @@ function App() {
                     }}
                     messages={messages}
                     onSendMessage={sendMessage}
+                    onSendFile={sendFile}
                   />
                 </div>
               ) : (

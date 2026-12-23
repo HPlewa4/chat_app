@@ -89,3 +89,8 @@
 .msg-row.theirs.grouped .msg {
   border-top-left-radius: 6px;
 }
+
+.msg-image + .msg,
+.msg-file + .msg {
+  margin-top: 3px;
+}
