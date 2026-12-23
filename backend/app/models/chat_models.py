@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Optional
+from typing import Dict, List, Optional
 from pydantic import BaseModel
 
 
@@ -20,12 +20,29 @@ class SessionCreate(BaseModel):
     current_user: str
     target_user: str
 
+class GroupCreate(BaseModel):
+    creator: str
+    name: str
+    members: List[str]
+
+class GroupAddMember(BaseModel):
+    added_by: str
+    username: str
+
+class GroupRename(BaseModel):
+    by: str
+    name: str
+
 class SessionOut(BaseModel):
     id: str
     participants: List[str]
     last_message: str = "No messages yet"
     updated_at: datetime | None = None
     profile_pic: Optional[str] = None
+    is_group: bool = False
+    name: Optional[str] = None
+    admin: Optional[str] = None
+    participant_pics: Dict[str, Optional[str]] = {}
 
 class SessionTheme(BaseModel):
     chat_bg: str

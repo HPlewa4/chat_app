@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
 from bson import ObjectId
-from fastapi import APIRouter, Query
-from app.database import messages_collection, sessions_collection, users_collection
-from app.models.chat_models import MsgCreate, MsgOut, SessionCreate, SessionOut, SessionTheme
+from uuid import uuid4
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from app.database import avatars_collection, messages_collection, sessions_collection, users_collection
+from app.models.chat_models import GroupAddMember, GroupCreate, GroupRename, MsgCreate, MsgOut, SessionCreate, SessionOut, SessionTheme
+from app.routes.user_routes import ALLOWED_IMAGE_TYPES, MAX_AVATAR_SIZE
 
 
 router = APIRouter()
@@ -56,7 +58,8 @@ async def get_messages(session_id: str = Query(...)):
 @router.post("/session", response_model=SessionOut)
 async def get_or_create_session(payload: SessionCreate):
     existing_session = await sessions_collection.find_one({
-        "participants": {"$all": [payload.current_user, payload.target_user]}
+        "participants": {"$all": [payload.current_user, payload.target_user], "$size": 2},
+        "is_group": {"$ne": True},
     })
 
     if existing_session:
@@ -88,6 +91,172 @@ async def get_or_create_session(payload: SessionCreate):
     }
 
 
+@router.post("/group", response_model=SessionOut)
+async def create_group(payload: GroupCreate):
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Group name is required")
+
+    participants = list(dict.fromkeys([payload.creator, *payload.members]))
+    if len(participants) < 3:
+        raise HTTPException(status_code=400, detail="A group needs at least 2 other members")
+
+    found = await users_collection.count_documents({"username": {"$in": participants}})
+    if found != len(participants):
+        raise HTTPException(status_code=400, detail="Some users do not exist")
+
+    current_time = datetime.now(timezone.utc)
+    new_group = {
+        "participants": participants,
+        "is_group": True,
+        "name": name,
+        "admin": payload.creator,
+        "updated_at": current_time,
+    }
+    result = await sessions_collection.insert_one(new_group)
+
+    return {
+        "id": str(result.inserted_id),
+        "participants": participants,
+        "is_group": True,
+        "name": name,
+        "admin": payload.creator,
+        "last_message": "No messages yet",
+        "updated_at": current_time,
+        "participant_pics": await get_participant_pics(participants),
+    }
+
+
+async def find_group(session_id: str) -> dict:
+    if not ObjectId.is_valid(session_id):
+        raise HTTPException(status_code=404, detail="Group not found")
+
+    group = await sessions_collection.find_one({"_id": ObjectId(session_id), "is_group": True})
+    if not group:
+        raise HTTPException(status_code=404, detail="Group not found")
+
+    return group
+
+
+async def group_out(group: dict) -> dict:
+    return {
+        "id": str(group["_id"]),
+        "participants": group["participants"],
+        "is_group": True,
+        "name": group.get("name"),
+        "admin": group.get("admin"),
+        "profile_pic": group.get("profile_pic"),
+        "updated_at": group.get("updated_at"),
+        "participant_pics": await get_participant_pics(group["participants"]),
+    }
+
+
+def require_admin(group: dict, username: str):
+    if group.get("admin") != username:
+        raise HTTPException(status_code=403, detail="Only the group admin can do this")
+
+
+@router.post("/group/{session_id}/members", response_model=SessionOut)
+async def add_group_member(session_id: str, payload: GroupAddMember):
+    group = await find_group(session_id)
+
+    if payload.added_by not in group["participants"]:
+        raise HTTPException(status_code=403, detail="Only group members can add people")
+
+    if payload.username in group["participants"]:
+        raise HTTPException(status_code=400, detail="User is already in the group")
+
+    if not await users_collection.find_one({"username": payload.username}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="User not found")
+
+    await sessions_collection.update_one(
+        {"_id": group["_id"]},
+        {"$addToSet": {"participants": payload.username}}
+    )
+
+    group["participants"] = [*group["participants"], payload.username]
+    return await group_out(group)
+
+
+@router.delete("/group/{session_id}/members/{username}")
+async def remove_group_member(session_id: str, username: str, by: str = Query(...)):
+    group = await find_group(session_id)
+
+    if username not in group["participants"]:
+        raise HTTPException(status_code=404, detail="User is not in the group")
+
+    leaving = by == username
+    if not leaving:
+        require_admin(group, by)
+
+    remaining = [p for p in group["participants"] if p != username]
+
+    if not remaining:
+        await sessions_collection.delete_one({"_id": group["_id"]})
+        await messages_collection.delete_many({"session_id": session_id})
+        await avatars_collection.delete_one({"group_id": session_id})
+        return {"deleted": True}
+
+    update = {"participants": remaining}
+    if group.get("admin") == username:
+        update["admin"] = remaining[0]
+
+    await sessions_collection.update_one({"_id": group["_id"]}, {"$set": update})
+
+    group.update(update)
+    return await group_out(group)
+
+
+@router.patch("/group/{session_id}", response_model=SessionOut)
+async def rename_group(session_id: str, payload: GroupRename):
+    group = await find_group(session_id)
+    require_admin(group, payload.by)
+
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Group name is required")
+
+    await sessions_collection.update_one({"_id": group["_id"]}, {"$set": {"name": name}})
+
+    group["name"] = name
+    return await group_out(group)
+
+
+@router.post("/group/{session_id}/photo", response_model=SessionOut)
+async def upload_group_photo(session_id: str, by: str = Query(...), file: UploadFile = File(...)):
+    group = await find_group(session_id)
+    require_admin(group, by)
+
+    if file.content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(status_code=400, detail="Photo must be a JPEG, PNG, GIF, or WebP image")
+
+    image_data = await file.read(MAX_AVATAR_SIZE + 1)
+    if len(image_data) > MAX_AVATAR_SIZE:
+        raise HTTPException(status_code=413, detail="Photo must be 5 MB or smaller")
+
+    filename = f"{uuid4()}{ALLOWED_IMAGE_TYPES[file.content_type]}"
+
+    await avatars_collection.update_one(
+        {"group_id": session_id},
+        {"$set": {"filename": filename, "content_type": file.content_type, "data": image_data}},
+        upsert=True,
+    )
+
+    profile_pic = f"avatars/{filename}"
+    await sessions_collection.update_one({"_id": group["_id"]}, {"$set": {"profile_pic": profile_pic}})
+
+    group["profile_pic"] = profile_pic
+    return await group_out(group)
+
+
+async def get_participant_pics(participants: list[str]) -> dict[str, str | None]:
+    users = await users_collection.find(
+        {"username": {"$in": participants}},
+        {"_id": 0, "username": 1, "profile_pic": 1}
+    ).to_list(length=None)
+    return {u["username"]: u.get("profile_pic") for u in users}
+
+
 @router.get("/sessions", response_model=list[SessionOut])
 async def get_user_sessions(username: str = Query(...)):
 
@@ -107,19 +276,20 @@ async def get_user_sessions(username: str = Query(...)):
             sort=[("timestamp", -1)]
         )
 
-        last_msg = last_msg_doc["text"] if last_msg_doc else "No messages yet"
+        is_group = s.get("is_group", False)
+
+        if not last_msg_doc:
+            last_msg = "No messages yet"
+        elif is_group:
+            last_msg = f'{last_msg_doc["user"]}: {last_msg_doc["text"]}'
+        else:
+            last_msg = last_msg_doc["text"]
+
+        participant_pics = await get_participant_pics(s["participants"])
 
         other_user = next(
-            p for p in s["participants"]
-            if p != username
-        )
-
-        user_doc = await users_collection.find_one(
-            {"username": other_user},
-            {
-                "_id": 0,
-                "profile_pic": 1
-            }
+            (p for p in s["participants"] if p != username),
+            None
         )
 
         session_list.append({
@@ -127,7 +297,11 @@ async def get_user_sessions(username: str = Query(...)):
             "participants": s["participants"],
             "last_message": last_msg[:25],
             "updated_at": s.get("updated_at"),
-            "profile_pic": user_doc.get("profile_pic") if user_doc else None
+            "profile_pic": s.get("profile_pic") if is_group else participant_pics.get(other_user),
+            "is_group": is_group,
+            "name": s.get("name"),
+            "admin": s.get("admin"),
+            "participant_pics": participant_pics,
         })
 
     return session_list
