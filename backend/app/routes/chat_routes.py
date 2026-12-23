@@ -1,13 +1,43 @@
 from datetime import datetime, timezone
 from bson import ObjectId
 from uuid import uuid4
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
-from app.database import avatars_collection, messages_collection, sessions_collection, users_collection
+import os
+import unicodedata
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from app.database import avatars_collection, files_bucket, messages_collection, sessions_collection, users_collection
 from app.models.chat_models import GroupAddMember, GroupCreate, GroupRename, MsgCreate, MsgOut, SessionCreate, SessionOut, SessionTheme
 from app.routes.user_routes import ALLOWED_IMAGE_TYPES, MAX_AVATAR_SIZE
 
 
 router = APIRouter()
+MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024
+
+
+def message_preview(msg: dict) -> str:
+    text = msg.get("text", "")
+    attachment = msg.get("attachment")
+    if not attachment:
+        return text
+    if text:
+        return text
+    return "Photo" if attachment["is_image"] else f'{attachment["filename"]}'
+
+
+def clean_filename(name: str | None) -> str:
+    name = os.path.basename((name or "").replace("\\", "/"))
+    name = "".join(c for c in name if unicodedata.category(c)[0] != "C" and c not in '"')
+    return name.strip()[:200] or "file"
+
+
+def message_out(msg: dict) -> dict:
+    return {
+        "id": str(msg["_id"]),
+        "user": msg["user"],
+        "text": msg.get("text", ""),
+        "attachment": msg.get("attachment"),
+        "session_id": msg["session_id"],
+        "timestamp": msg.get("timestamp"),
+    }
 
 
 @router.post("/message")
@@ -44,15 +74,65 @@ async def get_messages(session_id: str = Query(...)):
     
     messages = await messages_cursor.sort("timestamp", 1).to_list(length=100)
 
-    return [
-        {
-            "id": str(msg["_id"]),
-            "user": msg["user"],
-            "text": msg["text"],
-            "session_id": msg["session_id"]
-        }
-        for msg in messages
-    ]
+    return [message_out(msg) for msg in messages]
+
+
+@router.post("/session/{session_id}/attachments", response_model=MsgOut)
+async def send_attachment(
+    session_id: str,
+    user: str = Form(...),
+    text: str = Form(""),
+    file: UploadFile = File(...),
+):
+    if not ObjectId.is_valid(session_id):
+        raise HTTPException(status_code=404, detail="Chat not found")
+
+    session = await sessions_collection.find_one({"_id": ObjectId(session_id)})
+    if not session:
+        raise HTTPException(status_code=404, detail="Chat not found")
+    if user not in session["participants"]:
+        raise HTTPException(status_code=403, detail="You are not in this chat")
+
+    data = await file.read(MAX_ATTACHMENT_SIZE + 1)
+    if len(data) > MAX_ATTACHMENT_SIZE:
+        raise HTTPException(status_code=413, detail="File must be 10 MB or smaller")
+    if not data:
+        raise HTTPException(status_code=400, detail="File is empty")
+
+    content_type = file.content_type or "application/octet-stream"
+    filename = clean_filename(file.filename)
+    file_id = uuid4().hex
+
+    await files_bucket().upload_from_stream_with_id(
+        file_id,
+        filename,
+        data,
+        metadata={"content_type": content_type, "session_id": session_id, "uploaded_by": user},
+    )
+
+    current_time = datetime.now(timezone.utc)
+    new_msg = {
+        "user": user,
+        "text": text.strip(),
+        "attachment": {
+            "file_id": file_id,
+            "filename": filename,
+            "content_type": content_type,
+            "size": len(data),
+            "is_image": content_type in ALLOWED_IMAGE_TYPES,
+        },
+        "session_id": session_id,
+        "timestamp": current_time,
+    }
+    result = await messages_collection.insert_one(new_msg)
+
+    await sessions_collection.update_one(
+        {"_id": session["_id"]},
+        {"$set": {"last_message": message_preview(new_msg), "updated_at": current_time}},
+    )
+
+    new_msg["_id"] = result.inserted_id
+    return message_out(new_msg)
 
 
 @router.post("/session", response_model=SessionOut)
@@ -67,7 +147,7 @@ async def get_or_create_session(payload: SessionCreate):
             {"session_id": str(existing_session["_id"])},
             sort=[("timestamp", -1)]
         )
-        last_msg = last_msg_doc["text"] if last_msg_doc else "No messages yet"
+        last_msg = message_preview(last_msg_doc) if last_msg_doc else "No messages yet"
 
         return {
             "id": str(existing_session["_id"]),
@@ -195,6 +275,8 @@ async def remove_group_member(session_id: str, username: str, by: str = Query(..
         await sessions_collection.delete_one({"_id": group["_id"]})
         await messages_collection.delete_many({"session_id": session_id})
         await avatars_collection.delete_one({"group_id": session_id})
+        async for f in files_bucket().find({"metadata.session_id": session_id}):
+            await files_bucket().delete(f._id)
         return {"deleted": True}
 
     update = {"participants": remaining}
@@ -281,9 +363,9 @@ async def get_user_sessions(username: str = Query(...)):
         if not last_msg_doc:
             last_msg = "No messages yet"
         elif is_group:
-            last_msg = f'{last_msg_doc["user"]}: {last_msg_doc["text"]}'
+            last_msg = f'{last_msg_doc["user"]}: {message_preview(last_msg_doc)}'
         else:
-            last_msg = last_msg_doc["text"]
+            last_msg = message_preview(last_msg_doc)
 
         participant_pics = await get_participant_pics(s["participants"])
 

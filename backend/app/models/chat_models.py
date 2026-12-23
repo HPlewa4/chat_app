@@ -2,6 +2,12 @@ from datetime import datetime
 from typing import Dict, List, Optional
 from pydantic import BaseModel
 
+class Attachment(BaseModel):
+    file_id: str
+    filename: str
+    content_type: str
+    size: int
+    is_image: bool
 
 class MsgCreate(BaseModel):
     user: str
@@ -11,7 +17,8 @@ class MsgCreate(BaseModel):
 class MsgOut(BaseModel):
     id: str
     user: str
-    text: str
+    text: str = ""
+    attachment: Optional[Attachment] = None
     session_id: str
     timestamp: datetime | None = None
 
