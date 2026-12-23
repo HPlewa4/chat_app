@@ -55,7 +55,8 @@
     "bgColor": "Chat Background",
     "yourMSG": "Your Messages",
     "otherMSG": "Other User Messages",
-    "theme": "Theme"
+    "theme": "Theme",
+    "saveFailed": "Failed to save theme."
   },
   "settings": {
     "title": "Settings",

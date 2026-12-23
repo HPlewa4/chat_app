@@ -6,6 +6,7 @@ import API from "../../api";
 import UserComponent from '../Sessions/User';
 import { User, SearchUser } from '../../types/user';
 import { ActiveChat, applyGroupResponse } from '../../types/session';
+import { toast } from "../Toast/toast";
 
 interface AddMemberProps {
   currentUser: User;
@@ -55,7 +56,7 @@ const AddMember: React.FC<AddMemberProps> = ({ currentUser, chat, onClose, onAdd
       onAdded(applyGroupResponse(chat, res.data));
     } catch (err: any) {
       console.error(err);
-      alert(err.response?.data?.detail || t("group.addFailed"));
+      toast.error(err.response?.data?.detail || t("group.addFailed"));
     } finally {
       setAdding(null);
     }

@@ -5,6 +5,7 @@ import { LogOut, Upload, X } from 'lucide-react';
 import './Settings.css';
 import API from "../../api";
 import {User} from "../../types/user"
+import { toast } from "../Toast/toast";
 
 interface SettingsProps {
   currentUser: User | null;
@@ -82,7 +83,7 @@ const Settings: React.FC<SettingsProps> = ({ currentUser, setCurrentUser, setOpe
 
     } catch (err) {
       console.error(err);
-      alert(t("settings.avatarFail"));
+      toast.error(t("settings.avatarFail"));
     } finally {
       setUploading(false);
     }

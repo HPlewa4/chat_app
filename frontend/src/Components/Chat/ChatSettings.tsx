@@ -5,6 +5,7 @@ import API from "../../api";
 import GroupSettings from "./GroupSettings";
 import { User } from "../../types/user";
 import { ActiveChat } from "../../types/session";
+import { toast } from "../Toast/toast";
 
 interface ChatSettingsProps {
   activeSessionId: string | null;
@@ -113,7 +114,7 @@ const ChatSettings: React.FC<ChatSettingsProps> = ({
 
     } catch (err) {
       console.error(err);
-      alert("Failed to save theme.");
+      toast.error(t("chatSettings.saveFailed"));
     }
   };
 

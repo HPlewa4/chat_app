@@ -4,6 +4,7 @@ import { Upload, Users as UsersIcon, User as UserIcon, UserPlus, X, LogOut } fro
 import API, { API_BASE_URL } from "../../api";
 import { User } from "../../types/user";
 import { ActiveChat, applyGroupResponse } from "../../types/session";
+import { toast } from "../Toast/toast";
 
 interface GroupSettingsProps {
   chat: ActiveChat;
@@ -30,7 +31,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({ chat, currentUser, onChat
       await action();
     } catch (err: any) {
       console.error(err);
-      alert(err.response?.data?.detail || t("group.actionFailed"));
+      toast.error(err.response?.data?.detail || t("group.actionFailed"));
     } finally {
       setBusy(false);
     }

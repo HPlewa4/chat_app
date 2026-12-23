@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import API from "../api";
 import {User} from "../types/user"
 import { AuthResponse } from "../types/auth";
+import { toast } from "./Toast/toast";
 
 interface LoginProps {
   setCurrentUser: (user: any) => void;
@@ -25,7 +26,7 @@ export default function Login({ setCurrentUser }: LoginProps): JSX.Element {
     if (loading) return;
 
     if (isRegistering && password !== confirmPassword) {
-      alert(t("login.passwordsDoNotMatch"));
+      toast.error(t("login.passwordsDoNotMatch"));
       return;
     }
 
@@ -70,7 +71,7 @@ export default function Login({ setCurrentUser }: LoginProps): JSX.Element {
       const errorDetail =
         error.response?.data?.detail || t("login.authenticationFailed");
 
-      alert(errorDetail);
+      toast.error(errorDetail);
     } finally {
       setLoading(false);
     }

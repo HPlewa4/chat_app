@@ -55,7 +55,8 @@
     "bgColor": "Tło czatu",
     "yourMSG": "Twoje wiadomości",
     "otherMSG": "Wiadomości innych",
-    "theme": "Motyw"
+    "theme": "Motyw",
+    "saveFailed": "Nie udało się zapisać motywu."
   },
   "settings": {
     "title": "Ustawienia",

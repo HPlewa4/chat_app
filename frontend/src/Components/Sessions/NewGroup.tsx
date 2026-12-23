@@ -6,6 +6,7 @@ import API from "../../api";
 import UserComponent from './User';
 import { User, SearchUser } from '../../types/user';
 import { ChatSession } from '../../types/session';
+import { toast } from "../Toast/toast";
 
 interface NewGroupProps {
   currentUser: User;
@@ -81,7 +82,7 @@ const NewGroup: React.FC<NewGroupProps> = ({ currentUser, onClose, onCreated }) 
       });
     } catch (err: any) {
       console.error(err);
-      alert(err.response?.data?.detail || t("group.createFailed"));
+      toast.error(err.response?.data?.detail || t("group.createFailed"));
     } finally {
       setCreating(false);
     }
