@@ -7,6 +7,7 @@ import API from './api';
 import './App.css';
 import {User} from "./types/user"
 import { MessageType } from "./types/message";
+import { ActiveChat } from "./types/session";
 
 const POLL_INTERVAL_MS = 15_000;
 
@@ -16,9 +17,8 @@ function App() {
     return savedUser ? JSON.parse(savedUser) : null;
   });
 
-  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
-  const [activeOtherUser, setActiveOtherUser] = useState<string>("");
-  const [activeOtherUserProfilePic, setActiveOtherUserProfilePic] = useState<string | undefined>(undefined);
+  const [activeChat, setActiveChat] = useState<ActiveChat | null>(null);
+  const activeSessionId = activeChat?.id ?? null;
   const [messages, setMessages] = useState<MessageType[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
 
@@ -100,18 +100,22 @@ function App() {
                   <AllChats 
                     currentUser={currentUser} 
                     setCurrentUser={setCurrentUser} 
-                    setActiveSessionId={setActiveSessionId} 
-                    setActiveOtherUser={setActiveOtherUser}
-                    setActiveOtherUserProfilePic={setActiveOtherUserProfilePic}
+                    setActiveChat={setActiveChat}
                     refreshTrigger={refreshTrigger}
                     activeSessionId={activeSessionId}
                   />
                   <ChatWindow
                     currentUser={currentUser}
                     setCurrentUser={setCurrentUser}
-                    activeSessionId={activeSessionId}
-                    activeOtherUser={activeOtherUser}
-                    otherUserProfilePic={activeOtherUserProfilePic}
+                    activeChat={activeChat}
+                    onChatUpdated={(chat) => {
+                      setActiveChat(chat);
+                      setRefreshTrigger(prev => prev + 1);
+                    }}
+                    onLeftChat={() => {
+                      setActiveChat(null);
+                      setRefreshTrigger(prev => prev + 1);
+                    }}
                     messages={messages}
                     onSendMessage={sendMessage}
                   />

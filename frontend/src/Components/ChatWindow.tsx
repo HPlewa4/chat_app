@@ -5,16 +5,18 @@ import Message from './Chat/Message';
 import ChatInput from './Chat/ChatInput';
 import ConversationBar from './Chat/ConversationBar';
 import ChatSettings from './Chat/ChatSettings';
+import AddMember from './Chat/AddMember';
 import {User} from "../types/user"
 import { MessageType } from "../types/message";
+import { ActiveChat } from "../types/session";
 
 
 interface ChatWindowProps {
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;
-  activeSessionId: string | null;
-  activeOtherUser: string;
-  otherUserProfilePic?: string;
+  activeChat: ActiveChat | null;
+  onChatUpdated: (chat: ActiveChat) => void;
+  onLeftChat: () => void;
   messages: MessageType[];
   onSendMessage: (text: string) => Promise<void>;
 }
@@ -22,14 +24,16 @@ interface ChatWindowProps {
 const ChatWindow: React.FC<ChatWindowProps> = ({ 
   currentUser, 
   setCurrentUser, 
-  activeSessionId, 
-  activeOtherUser, 
+  activeChat,
+  onChatUpdated,
+  onLeftChat,
   messages, 
   onSendMessage,
-  otherUserProfilePic
 }) => {
+  const activeSessionId = activeChat?.id ?? null;
 
   const [showSettings, setShowSettings] = useState(false);
+  const [showAddMember, setShowAddMember] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const isScrolledUp = useRef(false);
@@ -60,7 +64,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     isScrolledUp.current = false;
   }, [activeSessionId]);
 
-  if (!activeSessionId) {
+  if (!activeChat || !activeSessionId) {
     return (
       <div className="chat-window no-session" style={{ padding: '20px', textAlign: 'center' }}>
         <h3>{t("chatWindow.selectConversation")}</h3>
@@ -74,9 +78,12 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         <ConversationBar 
           currentUser={currentUser} 
           setCurrentUser={setCurrentUser} 
-          otherUser={activeOtherUser} 
+          title={activeChat.title}
+          isGroup={activeChat.isGroup}
+          memberCount={activeChat.participants.length}
           onToggleSettings={toggleSettings}
-          otherUserProfilePic={otherUserProfilePic}
+          settingsOpen={showSettings}
+          profilePic={activeChat.profilePic}
         />
         
         <div className="messages" ref={messagesContainerRef} onScroll={handleScroll}>
@@ -86,9 +93,10 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               user={m.user} 
               text={m.text} 
               currentUser={currentUser?.username || ''}
-              profilePic={otherUserProfilePic}
+              profilePic={activeChat.participantPics[m.user]}
               isFirstInGroup={i === 0 || messages[i - 1].user !== m.user}
               isLastInGroup={i === messages.length - 1 || messages[i + 1].user !== m.user}
+              showSenderName={activeChat.isGroup && (i === 0 || messages[i - 1].user !== m.user)}
             />
           ))}
           <div ref={messagesEndRef} />
@@ -101,8 +109,30 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
         }} />
       </div>
 
+      {showAddMember && currentUser && activeChat.isGroup && (
+        <AddMember
+          currentUser={currentUser}
+          chat={activeChat}
+          onClose={() => setShowAddMember(false)}
+          onAdded={(chat) => {
+            onChatUpdated(chat);
+            setShowAddMember(false);
+          }}
+        />
+      )}
+
       <div className={`settings-sidebar ${showSettings ? 'open' : ''}`}>
-        <ChatSettings activeSessionId={activeSessionId} />
+        <ChatSettings
+          activeSessionId={activeSessionId}
+          activeChat={activeChat}
+          currentUser={currentUser}
+          onChatUpdated={onChatUpdated}
+          onAddMember={() => setShowAddMember(true)}
+          onLeftChat={() => {
+            setShowSettings(false);
+            onLeftChat();
+          }}
+        />
       </div>
     </div>
   );

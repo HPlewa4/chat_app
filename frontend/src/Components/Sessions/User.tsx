@@ -1,7 +1,7 @@
 import React from 'react'
 import './User.css'
 import './UserBar.css'
-import { UserIcon } from 'lucide-react';
+import { UserIcon, Users as UsersIcon } from 'lucide-react';
 import { API_BASE_URL } from '../../api';
 
 interface UserProps {
@@ -10,10 +10,11 @@ interface UserProps {
   last_message?: string;
   searching?: boolean;
   active?: boolean;
+  isGroup?: boolean;
   onClick?: () => void;
 }
 
-const User = ({ name, last_message, searching, active, onClick, profilePic }: UserProps) => {
+const User = ({ name, last_message, searching, active, isGroup, onClick, profilePic }: UserProps) => {
   return (
     <div className={`search-result ${active ? 'active' : ''}`} onClick={onClick}>
       <div className="main-bar">
@@ -25,6 +26,8 @@ const User = ({ name, last_message, searching, active, onClick, profilePic }: Us
                   alt={name}
                   className="profile-picture"
                 />
+              ) : isGroup ? (
+                <UsersIcon size={18} color="white" />
               ) : (
                 <UserIcon size={18} color="white" />
               )}

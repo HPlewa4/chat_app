@@ -2,9 +2,17 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./ChatSettings.css";
 import API from "../../api";
+import GroupSettings from "./GroupSettings";
+import { User } from "../../types/user";
+import { ActiveChat } from "../../types/session";
 
 interface ChatSettingsProps {
   activeSessionId: string | null;
+  activeChat: ActiveChat | null;
+  currentUser: User | null;
+  onChatUpdated: (chat: ActiveChat) => void;
+  onLeftChat: () => void;
+  onAddMember: () => void;
 }
 
 const DEFAULT_THEME = {
@@ -13,7 +21,14 @@ const DEFAULT_THEME = {
   message_other: "#153668",
 };
 
-const ChatSettings: React.FC<ChatSettingsProps> = ({ activeSessionId }) => {
+const ChatSettings: React.FC<ChatSettingsProps> = ({
+  activeSessionId,
+  activeChat,
+  currentUser,
+  onChatUpdated,
+  onLeftChat,
+  onAddMember,
+}) => {
   const { t } = useTranslation();
 
   const [chatBg, setChatBg] = useState(DEFAULT_THEME.chat_bg);
@@ -105,6 +120,18 @@ const ChatSettings: React.FC<ChatSettingsProps> = ({ activeSessionId }) => {
   return (
     <div className="chat-settings">
       <h3>{t("chatSettings.title")}</h3>
+
+      {activeChat?.isGroup && currentUser && (
+        <GroupSettings
+          chat={activeChat}
+          currentUser={currentUser}
+          onChatUpdated={onChatUpdated}
+          onLeftChat={onLeftChat}
+          onAddMember={onAddMember}
+        />
+      )}
+
+      <h4 className="settings-heading">{t("chatSettings.theme")}</h4>
       <p>{t("chatSettings.description")}</p>
 
       <div className="setting-group">

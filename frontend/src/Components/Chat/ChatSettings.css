@@ -54,3 +54,174 @@ input[type="color"]::-moz-color-swatch {
   border: 2px solid var(--border-color);
   border-radius: 50%;
 }
+
+.chat-settings {
+  overflow-y: auto;
+}
+
+.settings-heading {
+  margin: 20px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+
+.group-settings {
+  display: flex;
+  flex-direction: column;
+}
+
+.group-photo-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.group-photo {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--accent-color);
+}
+
+.group-photo img,
+.member-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.group-name-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.group-name-row input {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.group-name-row button {
+  width: auto;
+  margin: 0;
+  padding: 0 12px;
+  flex-shrink: 0;
+  background: var(--accent-color);
+}
+
+.group-name-row button:disabled,
+.leave-button:disabled,
+.kick-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.member-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+}
+
+.member-row:hover {
+  background: var(--hover-bg);
+}
+
+.member-avatar {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--accent-color);
+}
+
+.member-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(47, 129, 247, 0.18);
+  color: var(--text-main);
+}
+
+.kick-button {
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-light);
+}
+
+.kick-button:hover {
+  background: rgba(248, 81, 73, 0.18);
+  color: #f85149;
+}
+
+.leave-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  background: rgba(248, 81, 73, 0.14);
+  color: #f85149;
+}
+
+.leave-button:hover {
+  background: rgba(248, 81, 73, 0.24);
+}
+
+.add-member-row {
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  font-weight: normal;
+  text-align: left;
+  color: var(--accent-color);
+}
+
+.add-member-row:hover {
+  background: var(--hover-bg);
+}
+
+.add-member-icon {
+  background-color: rgba(47, 129, 247, 0.18);
+  color: var(--accent-color);
+}

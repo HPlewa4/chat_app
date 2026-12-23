@@ -42,9 +42,28 @@
   object-fit: cover;
 }
 
+.msg-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: min(70%, 480px);
+  min-width: 0;
+}
+
+.msg-row.mine .msg-body {
+  align-items: flex-end;
+}
+
+.msg-sender {
+  margin: 0 0 3px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-light);
+}
+
 .msg {
   padding: 9px 14px;
-  max-width: min(70%, 480px);
+  max-width: 100%;
   width: fit-content;
   overflow-wrap: anywhere;
   font-size: 14px;

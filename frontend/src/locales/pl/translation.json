@@ -22,7 +22,8 @@
     "registerHere": "Zarejestruj się",
     "passwordsDoNotMatch": "Hasła nie są takie same!",
     "accountCreated": "Konto zostało utworzone!",
-    "authenticationFailed": "Uwierzytelnianie nie powiodło się"
+    "authenticationFailed": "Uwierzytelnianie nie powiodło się",
+    "pleaseWait": "Proszę czekać..."
   },
   "search": {
     "loadingProfile": "Ładowanie profilu użytkownika...",
@@ -42,10 +43,11 @@
     "title": "Ustawienia czatu",
     "description": "Dostosuj swoje doświadczenie czatu;",
     "bgColor": "Tło czatu",
-    "yourMSG":"Twoje wiadomości",
-    "otherMSG":"Wiadomości innych"
+    "yourMSG": "Twoje wiadomości",
+    "otherMSG": "Wiadomości innych",
+    "theme": "Motyw"
   },
-    "settings": {
+  "settings": {
     "title": "Ustawienia",
     "description": "Zarządzaj ustawieniami konta:",
     "language": "Zmień język",
@@ -55,6 +57,38 @@
     "uploading": "Przesyłanie...",
     "changePhoto": "Dodaj nowe zdjęcie profilowe",
     "avatarFail": "Nie udało się dodać zdjęcia."
-
-    }
+  },
+  "group": {
+    "memberCount_one": "{{count}} członek",
+    "memberCount_few": "{{count}} członków",
+    "memberCount_many": "{{count}} członków",
+    "memberCount_other": "{{count}} członków",
+    "newGroup": "Nowa grupa",
+    "title": "Utwórz grupę",
+    "namePlaceholder": "Nazwa grupy",
+    "searchPlaceholder": "Dodaj osoby...",
+    "remove": "Usuń",
+    "pickAtLeast_one": "Wybierz co najmniej {{count}} osobę",
+    "pickAtLeast_few": "Wybierz co najmniej {{count}} osoby",
+    "pickAtLeast_many": "Wybierz co najmniej {{count}} osób",
+    "pickAtLeast_other": "Wybierz co najmniej {{count}} osób",
+    "create": "Utwórz grupę",
+    "creating": "Tworzenie...",
+    "cancel": "Anuluj",
+    "createFailed": "Nie udało się utworzyć grupy.",
+    "addMember": "Dodaj osoby",
+    "addMemberTitle": "Dodaj osoby do {{name}}",
+    "adding": "Dodawanie...",
+    "addFailed": "Nie udało się dodać osoby.",
+    "changePhoto": "Zmień zdjęcie grupy",
+    "saveName": "Zapisz",
+    "members": "Członkowie",
+    "you": "(ty)",
+    "admin": "Admin",
+    "kick": "Usuń z grupy",
+    "kickConfirm": "Usunąć {{name}} z grupy?",
+    "leave": "Opuść grupę",
+    "leaveConfirm": "Opuścić \"{{name}}\"? Nie będziesz już widzieć jej wiadomości.",
+    "actionFailed": "Coś poszło nie tak."
+  }
 }

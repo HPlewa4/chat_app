@@ -10,9 +10,10 @@ interface MessageProps {
   profilePic?: string;
   isFirstInGroup: boolean;
   isLastInGroup: boolean;
+  showSenderName?: boolean;
 }
 
-const Message = ({ user, text, currentUser, profilePic, isFirstInGroup, isLastInGroup }: MessageProps) => {
+const Message = ({ user, text, currentUser, profilePic, isFirstInGroup, isLastInGroup, showSenderName }: MessageProps) => {
   const isMine = user === currentUser;
 
   return (
@@ -28,8 +29,13 @@ const Message = ({ user, text, currentUser, profilePic, isFirstInGroup, isLastIn
           )}
         </div>
       )}
-      <div className={`msg ${isMine ? 'user-message' : 'other-message'}`}>
-        {text}
+      <div className="msg-body">
+        {showSenderName && !isMine && (
+          <span className="msg-sender">{user}</span>
+        )}
+        <div className={`msg ${isMine ? 'user-message' : 'other-message'}`}>
+          {text}
+        </div>
       </div>
     </div>
   );
