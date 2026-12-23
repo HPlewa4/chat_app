@@ -1,3 +1,4 @@
+import asyncio
 from fastapi import APIRouter, HTTPException, Query, status, UploadFile, File
 from app.database import avatars_collection, users_collection
 from app.models.user_models import UserRegister, UserLogin, UserSearch
@@ -29,7 +30,7 @@ async def register_user(user: UserRegister):
             detail="Username or Email already registered"
         )
 
-    hashed_pw = hash_password(user.password)
+    hashed_pw = await asyncio.to_thread(hash_password, user.password)
     new_user = {
         "username": user.username,
         "email": user.email,
@@ -48,7 +49,7 @@ async def register_user(user: UserRegister):
 async def login_user(user: UserLogin):
     db_user = await users_collection.find_one({"email": user.email})
     
-    if not db_user or not verify_password(user.password, db_user["password"]):
+    if not db_user or not await asyncio.to_thread(verify_password, user.password, db_user["password"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
