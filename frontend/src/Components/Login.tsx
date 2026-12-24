@@ -1,7 +1,7 @@
 import React, { useState, ChangeEvent, JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import API from "../api";
+import API, { TOKEN_KEY } from "../api";
 import {User} from "../types/user"
 import { AuthResponse } from "../types/auth";
 import { toast } from "./Toast/toast";
@@ -41,6 +41,7 @@ export default function Login({ setCurrentUser }: LoginProps): JSX.Element {
           password,
           confirm_password: confirmPassword,
         });
+        localStorage.setItem(TOKEN_KEY, response.data.token);
 
         const loggedInUser: User = {
           username: response.data.username || username,
@@ -55,6 +56,7 @@ export default function Login({ setCurrentUser }: LoginProps): JSX.Element {
           email,
           password,
         });
+        localStorage.setItem(TOKEN_KEY, response.data.token);
 
         const loggedInUser: User = {
           username: response.data.username,

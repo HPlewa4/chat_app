@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import AllChats from './Components/AllChats';
 import ChatWindow from './Components/ChatWindow';
 import Login from './Components/Login';
-import API from './api';
+import API, { TOKEN_KEY } from './api';
 import './App.css';
 import {User} from "./types/user"
 import { MessageType } from "./types/message";
@@ -14,7 +14,8 @@ const POLL_INTERVAL_MS = 15_000;
 function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     const savedUser = localStorage.getItem('chat_user');
-    return savedUser ? JSON.parse(savedUser) : null;
+    if (!savedUser || !localStorage.getItem(TOKEN_KEY)) return null;
+    return JSON.parse(savedUser);
   });
 
   const [activeChat, setActiveChat] = useState<ActiveChat | null>(null);
@@ -73,6 +74,7 @@ function App() {
       localStorage.setItem('chat_user', JSON.stringify(currentUser));
     } else {
       localStorage.removeItem('chat_user');
+      localStorage.removeItem(TOKEN_KEY);
     }
   }, [currentUser]);
 

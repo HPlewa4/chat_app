@@ -7,3 +7,4 @@ passlib[bcrypt]
 pydantic
 pydantic[email]
 python-multipart
+PyJWT

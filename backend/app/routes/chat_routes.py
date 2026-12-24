@@ -3,7 +3,8 @@ from bson import ObjectId
 from uuid import uuid4
 import os
 import unicodedata
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from app.auth import get_current_user
 from app.database import avatars_collection, files_bucket, messages_collection, sessions_collection, users_collection
 from app.models.chat_models import GroupAddMember, GroupCreate, GroupRename, MsgCreate, MsgOut, SessionCreate, SessionOut, SessionTheme
 from app.routes.user_routes import ALLOWED_IMAGE_TYPES, MAX_AVATAR_SIZE
@@ -40,12 +41,21 @@ def message_out(msg: dict) -> dict:
     }
 
 
-@router.post("/message")
-async def create_msg(message: MsgCreate):
+async def find_my_session(session_id: str, me: str) -> dict:
+    session = None
+    if ObjectId.is_valid(session_id):
+        session = await sessions_collection.find_one({"_id": ObjectId(session_id)})
+    if not session or me not in session["participants"]:
+        raise HTTPException(status_code=404, detail="Chat not found")
+    return session
 
+
+@router.post("/message")
+async def create_msg(message: MsgCreate, me: str = Depends(get_current_user)):
+    await find_my_session(message.session_id, me)
 
     new_msg = {
-        "user": message.user,
+        "user": me,
         "text": message.text,
         "session_id": message.session_id,
         "timestamp": datetime.now(timezone.utc)
@@ -69,7 +79,8 @@ async def create_msg(message: MsgCreate):
     }
 
 @router.get("/messages", response_model=list[MsgOut])
-async def get_messages(session_id: str = Query(...)):
+async def get_messages(session_id: str = Query(...), me: str = Depends(get_current_user)):
+    await find_my_session(session_id, me)
     messages_cursor = messages_collection.find({"session_id": session_id})
     
     messages = await messages_cursor.sort("timestamp", 1).to_list(length=100)
@@ -80,18 +91,11 @@ async def get_messages(session_id: str = Query(...)):
 @router.post("/session/{session_id}/attachments", response_model=MsgOut)
 async def send_attachment(
     session_id: str,
-    user: str = Form(...),
     text: str = Form(""),
     file: UploadFile = File(...),
+    user: str = Depends(get_current_user),
 ):
-    if not ObjectId.is_valid(session_id):
-        raise HTTPException(status_code=404, detail="Chat not found")
-
-    session = await sessions_collection.find_one({"_id": ObjectId(session_id)})
-    if not session:
-        raise HTTPException(status_code=404, detail="Chat not found")
-    if user not in session["participants"]:
-        raise HTTPException(status_code=403, detail="You are not in this chat")
+    session = await find_my_session(session_id, user)
 
     data = await file.read(MAX_ATTACHMENT_SIZE + 1)
     if len(data) > MAX_ATTACHMENT_SIZE:
@@ -136,7 +140,11 @@ async def send_attachment(
 
 
 @router.post("/session", response_model=SessionOut)
-async def get_or_create_session(payload: SessionCreate):
+async def get_or_create_session(payload: SessionCreate, me: str = Depends(get_current_user)):
+    payload.current_user = me
+    if payload.target_user == me or not await users_collection.find_one({"username": payload.target_user}, {"_id": 1}):
+        raise HTTPException(status_code=404, detail="User not found")
+
     existing_session = await sessions_collection.find_one({
         "participants": {"$all": [payload.current_user, payload.target_user], "$size": 2},
         "is_group": {"$ne": True},
@@ -172,7 +180,8 @@ async def get_or_create_session(payload: SessionCreate):
 
 
 @router.post("/group", response_model=SessionOut)
-async def create_group(payload: GroupCreate):
+async def create_group(payload: GroupCreate, me: str = Depends(get_current_user)):
+    payload.creator = me
     name = payload.name.strip()
     if not name:
         raise HTTPException(status_code=400, detail="Group name is required")
@@ -237,7 +246,8 @@ def require_admin(group: dict, username: str):
 
 
 @router.post("/group/{session_id}/members", response_model=SessionOut)
-async def add_group_member(session_id: str, payload: GroupAddMember):
+async def add_group_member(session_id: str, payload: GroupAddMember, me: str = Depends(get_current_user)):
+    payload.added_by = me
     group = await find_group(session_id)
 
     if payload.added_by not in group["participants"]:
@@ -259,7 +269,7 @@ async def add_group_member(session_id: str, payload: GroupAddMember):
 
 
 @router.delete("/group/{session_id}/members/{username}")
-async def remove_group_member(session_id: str, username: str, by: str = Query(...)):
+async def remove_group_member(session_id: str, username: str, by: str = Depends(get_current_user)):
     group = await find_group(session_id)
 
     if username not in group["participants"]:
@@ -290,7 +300,8 @@ async def remove_group_member(session_id: str, username: str, by: str = Query(..
 
 
 @router.patch("/group/{session_id}", response_model=SessionOut)
-async def rename_group(session_id: str, payload: GroupRename):
+async def rename_group(session_id: str, payload: GroupRename, me: str = Depends(get_current_user)):
+    payload.by = me
     group = await find_group(session_id)
     require_admin(group, payload.by)
 
@@ -305,7 +316,7 @@ async def rename_group(session_id: str, payload: GroupRename):
 
 
 @router.post("/group/{session_id}/photo", response_model=SessionOut)
-async def upload_group_photo(session_id: str, by: str = Query(...), file: UploadFile = File(...)):
+async def upload_group_photo(session_id: str, file: UploadFile = File(...), by: str = Depends(get_current_user)):
     group = await find_group(session_id)
     require_admin(group, by)
 
@@ -340,7 +351,7 @@ async def get_participant_pics(participants: list[str]) -> dict[str, str | None]
 
 
 @router.get("/sessions", response_model=list[SessionOut])
-async def get_user_sessions(username: str = Query(...)):
+async def get_user_sessions(username: str = Depends(get_current_user)):
 
     cursor = sessions_collection.find(
         {"participants": username}
@@ -392,10 +403,12 @@ async def get_user_sessions(username: str = Query(...)):
 @router.put("/session/{session_id}/theme")
 async def update_session_theme(
     session_id: str,
-    theme: SessionTheme
+    theme: SessionTheme,
+    me: str = Depends(get_current_user),
 ):
+    session = await find_my_session(session_id, me)
     await sessions_collection.update_one(
-        {"_id": ObjectId(session_id)},
+        {"_id": session["_id"]},
         {
             "$set": {
                 "theme": theme.model_dump()
@@ -406,11 +419,7 @@ async def update_session_theme(
     return {"message": "Theme updated"}
 
 @router.get("/session/{session_id}/theme")
-async def get_session_theme(session_id: str):
-
-    session = await sessions_collection.find_one(
-        {"_id": ObjectId(session_id)},
-        {"theme": 1}
-    )
+async def get_session_theme(session_id: str, me: str = Depends(get_current_user)):
+    session = await find_my_session(session_id, me)
 
     return session.get("theme", {})

@@ -10,7 +10,7 @@ class Attachment(BaseModel):
     is_image: bool
 
 class MsgCreate(BaseModel):
-    user: str
+    user: Optional[str] = None
     text: str
     session_id: str
 
@@ -24,20 +24,20 @@ class MsgOut(BaseModel):
 
 
 class SessionCreate(BaseModel):
-    current_user: str
+    current_user: Optional[str] = None
     target_user: str
 
 class GroupCreate(BaseModel):
-    creator: str
+    creator: Optional[str] = None
     name: str
     members: List[str]
 
 class GroupAddMember(BaseModel):
-    added_by: str
+    added_by: Optional[str] = None
     username: str
 
 class GroupRename(BaseModel):
-    by: str
+    by: Optional[str] = None
     name: str
 
 class SessionOut(BaseModel):
