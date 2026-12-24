@@ -50,6 +50,7 @@ class SessionOut(BaseModel):
     name: Optional[str] = None
     admin: Optional[str] = None
     participant_pics: Dict[str, Optional[str]] = {}
+    is_bot_chat: bool = False
 
 class SessionTheme(BaseModel):
     chat_bg: str

@@ -97,5 +97,8 @@
     "leave": "Leave group",
     "leaveConfirm": "Leave \"{{name}}\"? You won't see its messages anymore.",
     "actionFailed": "Something went wrong."
+  },
+  "bot": {
+    "replyFailed": "Compass couldn't answer. Please try again."
   }
 }

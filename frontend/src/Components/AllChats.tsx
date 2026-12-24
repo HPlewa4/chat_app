@@ -119,6 +119,7 @@ const AllChats: React.FC<AllChatsProps> = ({
             participants: session.participants,
             participant_pics: session.participant_pics || {},
             admin: session.admin ?? undefined,
+            is_bot_chat: session.is_bot_chat ?? false,
           };
         });
 

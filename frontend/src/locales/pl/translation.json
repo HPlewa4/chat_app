@@ -101,5 +101,8 @@
     "leave": "Opuść grupę",
     "leaveConfirm": "Opuścić \"{{name}}\"? Nie będziesz już widzieć jej wiadomości.",
     "actionFailed": "Coś poszło nie tak."
+  },
+  "bot": {
+    "replyFailed": "Compass nie mógł odpowiedzieć. Spróbuj ponownie."
   }
 }

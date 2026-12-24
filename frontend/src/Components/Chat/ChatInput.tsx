@@ -11,9 +11,10 @@ type ChatInputProps = {
   onSendFile: (file: File, text: string) => Promise<void>;
   file: File | null;
   setFile: (file: File | null) => void;
+  allowFiles?: boolean;
 };
 
-const ChatInput: React.FC<ChatInputProps> = ({ onSend, onSendFile, file, setFile }) => {
+const ChatInput: React.FC<ChatInputProps> = ({ onSend, onSendFile, file, setFile, allowFiles = true }) => {
   const [text, setText] = useState<string>("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +66,7 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, onSendFile, file, setFile
 
   const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
     const pasted = e.clipboardData.files[0];
-    if (pasted) {
+    if (pasted && allowFiles) {
       e.preventDefault();
       setFile(pasted);
     }
@@ -94,23 +95,27 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, onSendFile, file, setFile
       )}
 
       <div className="chat-input">
-        <input
-          ref={fileInputRef}
-          type="file"
-          hidden
-          onChange={(e) => {
-            setFile(e.target.files?.[0] ?? null);
-            e.target.value = "";
-          }}
-        />
-        <button
-          className="attach"
-          onClick={() => fileInputRef.current?.click()}
-          title={t("attachment.attach")}
-          disabled={sending}
-        >
-          <Paperclip />
-        </button>
+        {allowFiles && (
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              hidden
+              onChange={(e) => {
+                setFile(e.target.files?.[0] ?? null);
+                e.target.value = "";
+              }}
+            />
+            <button
+              className="attach"
+              onClick={() => fileInputRef.current?.click()}
+              title={t("attachment.attach")}
+              disabled={sending}
+            >
+              <Paperclip />
+            </button>
+          </>
+        )}
 
         <input
           type="text"

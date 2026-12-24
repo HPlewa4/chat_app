@@ -8,6 +8,7 @@ export interface ChatSession {
   participants: string[];
   participant_pics: Record<string, string | undefined>;
   admin?: string;
+  is_bot_chat?: boolean;
 }
 
 export interface ActiveChat {
@@ -18,6 +19,7 @@ export interface ActiveChat {
   profilePic?: string;
   participantPics: Record<string, string | undefined>;
   admin?: string;
+  isBotChat?: boolean;
 }
 
 export const toActiveChat = (session: ChatSession): ActiveChat => ({
@@ -28,6 +30,7 @@ export const toActiveChat = (session: ChatSession): ActiveChat => ({
   profilePic: session.profile_pic,
   participantPics: session.participant_pics,
   admin: session.admin,
+  isBotChat: session.is_bot_chat ?? false,
 });
 
 export const applyGroupResponse = (chat: ActiveChat, data: any): ActiveChat => ({

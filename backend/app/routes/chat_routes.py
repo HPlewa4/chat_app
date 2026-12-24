@@ -4,6 +4,8 @@ from uuid import uuid4
 import os
 import unicodedata
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import StreamingResponse
+from app import bot
 from app.auth import get_current_user
 from app.database import avatars_collection, files_bucket, messages_collection, sessions_collection, users_collection
 from app.models.chat_models import GroupAddMember, GroupCreate, GroupRename, MsgCreate, MsgOut, SessionCreate, SessionOut, SessionTheme
@@ -52,7 +54,7 @@ async def find_my_session(session_id: str, me: str) -> dict:
 
 @router.post("/message")
 async def create_msg(message: MsgCreate, me: str = Depends(get_current_user)):
-    await find_my_session(message.session_id, me)
+    session = await find_my_session(message.session_id, me)
 
     new_msg = {
         "user": me,
@@ -88,6 +90,19 @@ async def get_messages(session_id: str = Query(...), me: str = Depends(get_curre
     return [message_out(msg) for msg in messages]
 
 
+@router.post("/session/{session_id}/bot-reply")
+async def stream_bot_reply(session_id: str, me: str = Depends(get_current_user)):
+    session = await find_my_session(session_id, me)
+    if session.get("bot_chat_for") != me:
+        raise HTTPException(status_code=400, detail=f"This is not a chat with {bot.BOT_USERNAME}")
+
+    return StreamingResponse(
+        bot.stream_reply(session, me),
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.post("/session/{session_id}/attachments", response_model=MsgOut)
 async def send_attachment(
     session_id: str,
@@ -96,6 +111,8 @@ async def send_attachment(
     user: str = Depends(get_current_user),
 ):
     session = await find_my_session(session_id, user)
+    if "bot_chat_for" in session:
+        raise HTTPException(status_code=400, detail=f"{bot.BOT_USERNAME} can't read files")
 
     data = await file.read(MAX_ATTACHMENT_SIZE + 1)
     if len(data) > MAX_ATTACHMENT_SIZE:
@@ -187,6 +204,8 @@ async def create_group(payload: GroupCreate, me: str = Depends(get_current_user)
         raise HTTPException(status_code=400, detail="Group name is required")
 
     participants = list(dict.fromkeys([payload.creator, *payload.members]))
+    if any(bot.is_bot(p) for p in participants):
+        raise HTTPException(status_code=400, detail=f"{bot.BOT_USERNAME} can't be added to groups")
     if len(participants) < 3:
         raise HTTPException(status_code=400, detail="A group needs at least 2 other members")
 
@@ -255,6 +274,9 @@ async def add_group_member(session_id: str, payload: GroupAddMember, me: str = D
 
     if payload.username in group["participants"]:
         raise HTTPException(status_code=400, detail="User is already in the group")
+
+    if bot.is_bot(payload.username):
+        raise HTTPException(status_code=400, detail=f"{bot.BOT_USERNAME} can't be added to groups")
 
     if not await users_collection.find_one({"username": payload.username}, {"_id": 1}):
         raise HTTPException(status_code=404, detail="User not found")
@@ -352,6 +374,7 @@ async def get_participant_pics(participants: list[str]) -> dict[str, str | None]
 
 @router.get("/sessions", response_model=list[SessionOut])
 async def get_user_sessions(username: str = Depends(get_current_user)):
+    await bot.ensure_bot_chat(username)
 
     cursor = sessions_collection.find(
         {"participants": username}
@@ -395,6 +418,7 @@ async def get_user_sessions(username: str = Depends(get_current_user)):
             "name": s.get("name"),
             "admin": s.get("admin"),
             "participant_pics": participant_pics,
+            "is_bot_chat": "bot_chat_for" in s,
         })
 
     return session_list

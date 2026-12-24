@@ -19,6 +19,7 @@ interface ChatWindowProps {
   onChatUpdated: (chat: ActiveChat) => void;
   onLeftChat: () => void;
   messages: MessageType[];
+  botReply: string | null;
   onSendMessage: (text: string) => Promise<void>;
   onSendFile: (file: File, text: string) => Promise<void>;
 }
@@ -30,6 +31,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
   onChatUpdated,
   onLeftChat,
   messages, 
+  botReply,
   onSendMessage,
   onSendFile,
 }) => {
@@ -64,14 +66,15 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
     if (!isScrolledUp.current) {
       scrollToBottom();
     }
-  }, [messages]);
+  }, [messages, botReply]);
 
   useEffect(() => {
     isScrolledUp.current = false;
     setPendingFile(null);
   }, [activeSessionId]);
 
-  const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files');
+  const allowFiles = !activeChat?.isBotChat;
+  const hasFiles = (e: React.DragEvent) => allowFiles && e.dataTransfer.types.includes('Files');
 
   const handleDragEnter = (e: React.DragEvent) => {
     if (!hasFiles(e)) return;
@@ -155,6 +158,20 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
               showSenderName={activeChat.isGroup && (i === 0 || messages[i - 1].user !== m.user)}
             />
           ))}
+          {botReply !== null && (() => {
+            const botName = activeChat.participants.find(p => p !== currentUser?.username) || '';
+            const last = messages[messages.length - 1];
+            return (
+              <Message
+                user={botName}
+                text={botReply || '…'}
+                currentUser={currentUser?.username || ''}
+                profilePic={activeChat.participantPics[botName]}
+                isFirstInGroup={!last || last.user !== botName}
+                isLastInGroup
+              />
+            );
+          })()}
           <div ref={messagesEndRef} />
         </div>
 
@@ -171,6 +188,7 @@ const ChatWindow: React.FC<ChatWindowProps> = ({
           }}
           file={pendingFile}
           setFile={setPendingFile}
+          allowFiles={allowFiles}
         />
       </div>
 

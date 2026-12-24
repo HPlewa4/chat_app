@@ -2,6 +2,7 @@ import asyncio
 from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File
 from app.database import avatars_collection, users_collection
 from app.models.user_models import UserRegister, UserLogin, UserSearch
+from app import bot
 from app.auth import create_token, get_current_user, hash_password, verify_password
 from uuid import uuid4
 
@@ -17,6 +18,9 @@ ALLOWED_IMAGE_TYPES = {
 
 @router.post("/register")
 async def register_user(user: UserRegister):
+    if bot.is_bot(user.username):
+        raise HTTPException(status_code=400, detail="This username is reserved")
+
     existing_user = await users_collection.find_one({
         "$or": [
             {"email": user.email},
@@ -80,7 +84,7 @@ async def search_users(
                 },
                 {
                     "username": {
-                        "$ne": me
+                        "$nin": [me, bot.BOT_USERNAME]
                     }
                 }
             ]

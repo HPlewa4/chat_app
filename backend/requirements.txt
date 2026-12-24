@@ -8,3 +8,4 @@ pydantic
 pydantic[email]
 python-multipart
 PyJWT
+openai
