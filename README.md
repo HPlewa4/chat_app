@@ -1,18 +1,20 @@
 # chatApp
 
-> A bilingual, full-stack direct messaging app for finding people, keeping conversations organized, and personalizing every chat.
+> A bilingual, full-stack messaging app with group chats, file sharing, live updates, and a built-in AI chat partner.
 
-chatApp is a responsive one-to-one messaging application built with React, TypeScript, FastAPI, and MongoDB. Users can create an account, discover other users, exchange persistent text messages, upload a profile picture, and customize the colors of individual conversations. The interface is available in English and Polish.
+chatApp is a real-time messaging application built with React, TypeScript, FastAPI, and MongoDB. Users can chat one-to-one or in groups, share images and files, customize the colors of each conversation, and talk to **Compass**, an AI assistant that replies like any other contact. Changes reach everyone instantly over WebSockets. The interface is available in English and Polish.
 
 ## Features
 
-- Account registration and login with bcrypt password hashing
-- Username search and one-to-one conversation creation
-- Persistent messages and recent-chat previews stored in MongoDB
-- Automatic message and conversation refresh every three seconds
-- Profile picture uploads
-- Per-conversation background and message color themes
-- English and Polish interface translations
+- **Accounts:** registration and login with bcrypt password hashing and JWT authentication on every endpoint
+- **Direct chats:** find people by username and start a one-to-one conversation
+- **Group chats:** create groups and add people; the group admin can rename the group, set its photo, and remove members; anyone can leave
+- **Images and files:** attach by button, paste, or drag and drop (up to 10 MB); images open in a viewer, other files download
+- **Live updates:** new messages, group changes, and theme changes appear instantly over WebSockets, with automatic reconnection
+- **Compass, the AI assistant:** every user has one chat with Compass; its replies stream in word by word and it remembers the recent conversation. It runs on a local Ollama model or a Groq-hosted model
+- **Personalization:** profile pictures and per-conversation background and message colors
+- **Feedback:** toast notifications and in-app confirmation dialogs
+- **Languages:** English and Polish
 - Responsive dark-themed interface
 
 ## Tech stack
@@ -20,8 +22,9 @@ chatApp is a responsive one-to-one messaging application built with React, TypeS
 | Layer | Technologies |
 | --- | --- |
 | Frontend | React 19, TypeScript, React Router, Axios, i18next, Lucide React |
-| Backend | FastAPI, Motor, Pydantic, bcrypt |
-| Database | MongoDB |
+| Backend | FastAPI, Motor, Pydantic, PyJWT, bcrypt, WebSockets |
+| Database | MongoDB (files stored in GridFS) |
+| AI | OpenAI-compatible API: Ollama (local) or Groq (hosted) |
 
 ## Project structure
 
@@ -30,17 +33,21 @@ chat_app/
 ├── backend/
 │   ├── app/
 │   │   ├── models/       # Request and response models
-│   │   ├── routes/       # User and chat API endpoints
-│   │   ├── auth.py       # Password hashing and verification
+│   │   ├── routes/       # User, chat, group, and upload endpoints
+│   │   ├── auth.py       # Password hashing and JWT tokens
+│   │   ├── bot.py        # Compass, the AI assistant
 │   │   ├── database.py   # MongoDB connection and collections
+│   │   ├── realtime.py   # WebSocket endpoint and live events
 │   │   └── main.py       # FastAPI application
+│   ├── .env.example      # Environment variables to copy into .env
 │   └── requirements.txt
 ├── frontend/
 │   ├── public/
 │   ├── src/
-│   │   ├── Components/   # Authentication, chat, and settings UI
+│   │   ├── Components/   # Auth, chat, group, settings, and toast UI
 │   │   ├── locales/      # English and Polish translations
-│   │   ├── api.ts        # API client configuration
+│   │   ├── api.ts        # API client and auth token handling
+│   │   ├── realtime.ts   # WebSocket client
 │   │   └── App.tsx       # Routes and application state
 │   └── package.json
 ├── brun.sh               # Backend development launcher
@@ -51,7 +58,10 @@ chat_app/
 
 - Python 3.10 or newer
 - Node.js 18 or newer and npm
-- A running MongoDB instance
+- A running MongoDB instance (local or MongoDB Atlas)
+- For Compass, one of:
+  - [Ollama](https://ollama.com/) running locally with a model pulled, e.g. `ollama pull llama3.2`
+  - a [Groq](https://groq.com/) API key
 
 ## Getting started
 
@@ -66,13 +76,22 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Create `backend/app/.env` with your MongoDB connection string:
+Copy the example environment file and fill in your values:
 
-```dotenv
-MONGO_URL=mongodb://localhost:27017
+```bash
+cp .env.example .env
 ```
 
-The backend uses the `mydatabase` database and creates the `users`, `messages`, and `sessions` collections as they are needed.
+| Variable | Purpose |
+| --- | --- |
+| `MONGO_URL` | MongoDB connection string |
+| `JWT_SECRET` | Secret used to sign login tokens. Use a long random string, e.g. `python -c "import secrets; print(secrets.token_urlsafe(32))"`. If unset, a temporary one is generated and everyone is logged out on restart |
+| `FRONTEND_URL` | Allowed CORS origin, `http://localhost:3000` by default |
+| `HOSTED` | `false` uses local Ollama, `true` uses Groq |
+| `OLLAMA_BASE_URL`, `OLLAMA_MODEL` | Ollama address and model, used when `HOSTED=false` |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Groq key and model, used when `HOSTED=true` |
+
+The backend uses the `mydatabase` database and creates its collections as they are needed.
 
 Start the API from the `backend` directory:
 
@@ -80,7 +99,7 @@ Start the API from the `backend` directory:
 uvicorn app.main:app --reload
 ```
 
-The API will be available at `http://localhost:8000`, with interactive documentation at `http://localhost:8000/docs`.
+The API will be available at `http://localhost:8000`, with interactive documentation at `http://localhost:8000/docs`. On startup the log shows which model Compass uses, e.g. `Compass uses Ollama (llama3.2:latest)`.
 
 ### 2. Start the frontend
 
@@ -92,7 +111,7 @@ npm install
 npm start
 ```
 
-Open `http://localhost:3000`. The frontend is currently configured to call the API at `http://localhost:8000` in `frontend/src/api.ts`.
+Open `http://localhost:3000`. The frontend calls the API at `http://localhost:8000` by default. Set `REACT_APP_API_URL` to use another address; the WebSocket URL is derived from it (`https://` becomes `wss://`).
 
 ## Available scripts
 
@@ -108,6 +127,8 @@ From the repository root, `./brun.sh` and `./frrun.sh` can also start the backen
 
 ## API overview
 
+All endpoints except register, login, health, and file downloads require an `Authorization: Bearer <token>` header. The token is returned by login and register.
+
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | `POST` | `/users/register` | Create an account |
@@ -115,18 +136,28 @@ From the repository root, `./brun.sh` and `./frrun.sh` can also start the backen
 | `GET` | `/users/search` | Find users by username |
 | `POST` | `/users/avatar` | Upload a profile picture |
 | `POST` | `/chat/session` | Find or create a direct conversation |
-| `GET` | `/chat/sessions` | List a user's recent conversations |
+| `GET` | `/chat/sessions` | List your conversations |
 | `POST` | `/chat/message` | Send a message |
 | `GET` | `/chat/messages` | List messages in a conversation |
-| `GET` | `/chat/session/{id}/theme` | Get a conversation theme |
-| `PUT` | `/chat/session/{id}/theme` | Save a conversation theme |
+| `POST` | `/chat/session/{id}/attachments` | Send an image or file |
+| `POST` | `/chat/session/{id}/bot-reply` | Stream Compass's reply (plain text) |
+| `GET` / `PUT` | `/chat/session/{id}/theme` | Get or save a conversation theme |
+| `POST` | `/chat/group` | Create a group |
+| `PATCH` | `/chat/group/{id}` | Rename a group (admin) |
+| `POST` | `/chat/group/{id}/photo` | Set the group photo (admin) |
+| `POST` | `/chat/group/{id}/members` | Add a member |
+| `DELETE` | `/chat/group/{id}/members/{username}` | Remove a member (admin) or leave |
+| `GET` | `/uploads/avatars/{filename}` | Download a profile or group picture |
+| `GET` | `/uploads/files/{file_id}` | Download a shared file |
+| `WS` | `/ws?token=<token>` | Live update events |
+| `GET` | `/health` | Health check |
 
 ## Current limitations
 
-- Updates use three-second polling rather than WebSockets.
-- Authentication state is stored in the browser; the API does not currently issue tokens or protect chat endpoints.
-- Conversations are one-to-one only.
-- Uploaded avatars are stored on the backend's local filesystem.
+- Live updates keep connections in memory, so the backend must run as a single process. Several workers would need a shared broker such as Redis.
+- Uploaded files and avatars can be opened by anyone who has the link. Their IDs are random and hard to guess, but the links are not protected.
+- Profile picture changes reach other users on their next reload, not live.
+- Compass reads text only; attachments are turned off in its chat.
 
 ## License
 
