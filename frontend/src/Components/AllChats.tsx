@@ -29,6 +29,7 @@ const AllChats: React.FC<AllChatsProps> = ({
   const [users, setUsers] = useState<SearchUser[]>([]);
   const [activeSessions, setActiveSessions] = useState<ChatSession[]>([]);
   const [showNewGroup, setShowNewGroup] = useState(false);
+  const [searchKey, setSearchKey] = useState(0);
   const activeSessionIdRef = useRef(activeSessionId);
   activeSessionIdRef.current = activeSessionId;
   const { t } = useTranslation();
@@ -83,7 +84,8 @@ const AllChats: React.FC<AllChatsProps> = ({
         setActiveSessions(prev => [session, ...prev]);
       }
 
-      setUsers([]); 
+      setUsers([]);
+      setSearchKey(k => k + 1);
     } catch (err) {
       console.error("Failed to start session:", err);
     }
@@ -149,7 +151,7 @@ const AllChats: React.FC<AllChatsProps> = ({
 
   return (
     <div className="all-chats">
-      <Search onSearch={searchUsers} />
+      <Search key={searchKey} onSearch={searchUsers} />
       <div className="scrollable-element search-results-list">
         {users.map((user) => (
           <UserComponent 

@@ -47,7 +47,8 @@
     "tooBig": "Plik może mieć maksymalnie 10 MB",
     "failed": "Nie udało się wysłać pliku. Spróbuj ponownie.",
     "download": "Pobierz",
-    "close": "Zamknij"
+    "close": "Zamknij",
+    "sending": "Wysyłanie…"
   },
   "chatSettings": {
     "title": "Ustawienia czatu",
@@ -56,7 +57,8 @@
     "yourMSG": "Twoje wiadomości",
     "otherMSG": "Wiadomości innych",
     "theme": "Motyw",
-    "saveFailed": "Nie udało się zapisać motywu."
+    "saveFailed": "Nie udało się zapisać motywu.",
+    "saveSuccess": "Motyw zapisany."
   },
   "settings": {
     "title": "Ustawienia",
@@ -100,7 +102,9 @@
     "kickConfirm": "Usunąć {{name}} z grupy?",
     "leave": "Opuść grupę",
     "leaveConfirm": "Opuścić \"{{name}}\"? Nie będziesz już widzieć jej wiadomości.",
-    "actionFailed": "Coś poszło nie tak."
+    "actionFailed": "Coś poszło nie tak.",
+    "kickSuccess": "Usunięto {{name}} z grupy.",
+    "leftSuccess": "Opuszczono grupę \"{{name}}\"."
   },
   "bot": {
     "replyFailed": "Compass nie mógł odpowiedzieć. Spróbuj ponownie."

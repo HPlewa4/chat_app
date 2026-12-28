@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState, KeyboardEvent, ClipboardEvent } from 'react';
 import { useTranslation } from "react-i18next";
 import './ChatInput.css';
-import { Paperclip, Send, X } from 'lucide-react';
+import { Loader2, Paperclip, Send, X } from 'lucide-react';
 import { formatSize } from './FileAttachment';
 
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
@@ -81,7 +81,9 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, onSendFile, file, setFile
           ) : (
             <span className="attachment-preview-name">{file.name}</span>
           )}
-          <span className="attachment-preview-size">{formatSize(file.size)}</span>
+          <span className="attachment-preview-size">
+            {sending ? t("attachment.sending") : formatSize(file.size)}
+          </span>
           {error && <span className="attachment-preview-error">{error}</span>}
           <button
             className="attachment-preview-remove"
@@ -127,8 +129,13 @@ const ChatInput: React.FC<ChatInputProps> = ({ onSend, onSendFile, file, setFile
           placeholder={file ? t("attachment.captionPlaceholder") : t("chatInput.placeholder")}
         />
 
-        <button className="send" onClick={handleSend} disabled={sending || (!!file && file.size > MAX_FILE_SIZE)}>
-          <Send />
+        <button
+          className={`send ${sending ? 'sending' : ''}`}
+          onClick={handleSend}
+          disabled={sending || (!!file && file.size > MAX_FILE_SIZE)}
+          title={sending ? t("attachment.sending") : undefined}
+        >
+          {sending ? <Loader2 className="spin" /> : <Send />}
         </button>
       </div>
     </div>

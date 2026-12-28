@@ -119,3 +119,18 @@
   justify-content: center;
   border-radius: 50%;
 }
+
+/* While a file uploads: keep the button at full colour and spin the loader,
+   so it's clear why it can't be clicked. */
+.send.sending:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.spin {
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

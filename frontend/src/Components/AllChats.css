@@ -67,7 +67,7 @@
 /* Your own bar at the bottom of the sidebar: a floating rounded card */
 .all-chats > .main-bar {
   width: auto;
-  margin: 8px;
+  margin: auto 8px 8px; /* top: auto keeps the bar at the bottom even when the list doesn't fill the sidebar */
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background-color: var(--surface);

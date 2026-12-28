@@ -5,6 +5,7 @@ import API, { API_BASE_URL } from "../../api";
 import { User } from "../../types/user";
 import { ActiveChat, applyGroupResponse } from "../../types/session";
 import { toast } from "../Toast/toast";
+import ConfirmDialog from "../ConfirmDialog";
 
 interface GroupSettingsProps {
   chat: ActiveChat;
@@ -18,6 +19,7 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({ chat, currentUser, onChat
   const { t } = useTranslation();
   const [name, setName] = useState(chat.title);
   const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<{ message: string; confirmLabel: string; action: () => void } | null>(null);
 
   const isAdmin = chat.admin === currentUser.username;
 
@@ -61,27 +63,25 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({ chat, currentUser, onChat
     });
   };
 
-  const kick = (username: string) => {
-    if (!window.confirm(t("group.kickConfirm", { name: username }))) return;
-
-    run(async () => {
-      const res = await API.delete(`/chat/group/${chat.id}/members/${encodeURIComponent(username)}`, {
-        params: { by: currentUser.username },
-      });
+  const kick = (username: string) => setPending({
+    message: t("group.kickConfirm", { name: username }),
+    confirmLabel: t("group.kick"),
+    action: () => run(async () => {
+      const res = await API.delete(`/chat/group/${chat.id}/members/${encodeURIComponent(username)}`);
       onChatUpdated(applyGroupResponse(chat, res.data));
-    });
-  };
+      toast.success(t("group.kickSuccess", { name: username }));
+    }),
+  });
 
-  const leave = () => {
-    if (!window.confirm(t("group.leaveConfirm", { name: chat.title }))) return;
-
-    run(async () => {
-      await API.delete(`/chat/group/${chat.id}/members/${encodeURIComponent(currentUser.username)}`, {
-        params: { by: currentUser.username },
-      });
+  const leave = () => setPending({
+    message: t("group.leaveConfirm", { name: chat.title }),
+    confirmLabel: t("group.leave"),
+    action: () => run(async () => {
+      await API.delete(`/chat/group/${chat.id}/members/${encodeURIComponent(currentUser.username)}`);
       onLeftChat();
-    });
-  };
+      toast.success(t("group.leftSuccess", { name: chat.title }));
+    }),
+  });
 
   const nameChanged = name.trim().length > 0 && name.trim() !== chat.title;
 
@@ -175,6 +175,18 @@ const GroupSettings: React.FC<GroupSettingsProps> = ({ chat, currentUser, onChat
         <LogOut size={14} />
         {t("group.leave")}
       </button>
+
+      {pending && (
+        <ConfirmDialog
+          message={pending.message}
+          confirmLabel={pending.confirmLabel}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            pending.action();
+            setPending(null);
+          }}
+        />
+      )}
     </div>
   );
 };

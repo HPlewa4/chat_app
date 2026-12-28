@@ -112,6 +112,7 @@ const ChatSettings: React.FC<ChatSettingsProps> = ({
         throw new Error("Failed to save theme");
       }
 
+      toast.success(t("chatSettings.saveSuccess"));
     } catch (err) {
       console.error(err);
       toast.error(t("chatSettings.saveFailed"));
