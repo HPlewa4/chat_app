@@ -6,6 +6,7 @@ import GroupSettings from "./GroupSettings";
 import { User } from "../../types/user";
 import { ActiveChat } from "../../types/session";
 import { toast } from "../Toast/toast";
+import { onRealtime } from "../../realtime";
 
 interface ChatSettingsProps {
   activeSessionId: string | null;
@@ -56,6 +57,13 @@ const ChatSettings: React.FC<ChatSettingsProps> = ({
     );
   };
 
+  const [themeVersion, setThemeVersion] = useState(0);
+  useEffect(() => onRealtime((event) => {
+    if (event.type === "theme" && event.session_id === activeSessionId) {
+      setThemeVersion(v => v + 1);
+    }
+  }), [activeSessionId]);
+
   useEffect(() => {
     if (!activeSessionId) return;
 
@@ -93,7 +101,7 @@ const ChatSettings: React.FC<ChatSettingsProps> = ({
     };
 
     loadTheme();
-  }, [activeSessionId]);
+  }, [activeSessionId, themeVersion]);
 
   const saveTheme = async () => {
     if (!activeSessionId) return;

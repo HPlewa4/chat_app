@@ -5,7 +5,7 @@ import os
 import unicodedata
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import StreamingResponse
-from app import bot
+from app import bot, realtime
 from app.auth import get_current_user
 from app.database import avatars_collection, files_bucket, messages_collection, sessions_collection, users_collection
 from app.models.chat_models import GroupAddMember, GroupCreate, GroupRename, MsgCreate, MsgOut, SessionCreate, SessionOut, SessionTheme
@@ -71,7 +71,7 @@ async def create_msg(message: MsgCreate, me: str = Depends(get_current_user)):
         {"_id": ObjectId(message.session_id)}, 
         {"$set": {"last_message": message.text, "updated_at": current_time}}
     )
-
+    await realtime.notify(session["participants"], {"type": "message", "session_id": message.session_id})
 
     return {
         "id": str(result.inserted_id),
@@ -151,6 +151,7 @@ async def send_attachment(
         {"_id": session["_id"]},
         {"$set": {"last_message": message_preview(new_msg), "updated_at": current_time}},
     )
+    await realtime.notify(session["participants"], {"type": "message", "session_id": session_id})
 
     new_msg["_id"] = result.inserted_id
     return message_out(new_msg)
@@ -187,6 +188,7 @@ async def get_or_create_session(payload: SessionCreate, me: str = Depends(get_cu
         "updated_at": current_time
     }
     result = await sessions_collection.insert_one(new_session)
+    await realtime.notify(new_session["participants"], {"type": "sessions"})
 
     return {
         "id": str(result.inserted_id),
@@ -222,6 +224,7 @@ async def create_group(payload: GroupCreate, me: str = Depends(get_current_user)
         "updated_at": current_time,
     }
     result = await sessions_collection.insert_one(new_group)
+    await realtime.notify(participants, {"type": "sessions"})
 
     return {
         "id": str(result.inserted_id),
@@ -287,6 +290,7 @@ async def add_group_member(session_id: str, payload: GroupAddMember, me: str = D
     )
 
     group["participants"] = [*group["participants"], payload.username]
+    await realtime.notify(group["participants"], {"type": "sessions"})
     return await group_out(group)
 
 
@@ -309,6 +313,7 @@ async def remove_group_member(session_id: str, username: str, by: str = Depends(
         await avatars_collection.delete_one({"group_id": session_id})
         async for f in files_bucket().find({"metadata.session_id": session_id}):
             await files_bucket().delete(f._id)
+        await realtime.notify(group["participants"], {"type": "sessions"})
         return {"deleted": True}
 
     update = {"participants": remaining}
@@ -316,6 +321,7 @@ async def remove_group_member(session_id: str, username: str, by: str = Depends(
         update["admin"] = remaining[0]
 
     await sessions_collection.update_one({"_id": group["_id"]}, {"$set": update})
+    await realtime.notify(group["participants"], {"type": "sessions"})
 
     group.update(update)
     return await group_out(group)
@@ -334,6 +340,7 @@ async def rename_group(session_id: str, payload: GroupRename, me: str = Depends(
     await sessions_collection.update_one({"_id": group["_id"]}, {"$set": {"name": name}})
 
     group["name"] = name
+    await realtime.notify(group["participants"], {"type": "sessions"})
     return await group_out(group)
 
 
@@ -361,6 +368,7 @@ async def upload_group_photo(session_id: str, file: UploadFile = File(...), by: 
     await sessions_collection.update_one({"_id": group["_id"]}, {"$set": {"profile_pic": profile_pic}})
 
     group["profile_pic"] = profile_pic
+    await realtime.notify(group["participants"], {"type": "sessions"})
     return await group_out(group)
 
 
@@ -439,6 +447,7 @@ async def update_session_theme(
             }
         }
     )
+    await realtime.notify(session["participants"], {"type": "theme", "session_id": session_id})
 
     return {"message": "Theme updated"}
 

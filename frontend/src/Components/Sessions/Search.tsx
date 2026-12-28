@@ -30,12 +30,20 @@ const Search: React.FC<SearchProps> = ({ onSearch, isDisabled }) => {
     setText(e.target.value);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Escape") {
+      setText("");
+      onSearchRef.current("");
+    }
+  };
+
   return (
     <div className="search-container">
       <input
         type="text"
         value={text}
         onChange={handleChange}
+        onKeyDown={handleKeyDown}
         placeholder={
           isDisabled
             ? t("search.loadingProfile")

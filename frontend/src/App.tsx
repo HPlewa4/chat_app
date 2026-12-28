@@ -6,12 +6,11 @@ import ChatWindow from './Components/ChatWindow';
 import Login from './Components/Login';
 import API, { API_BASE_URL, TOKEN_KEY } from './api';
 import { toast } from './Components/Toast/toast';
+import { connectRealtime, disconnectRealtime, onRealtime } from './realtime';
 import './App.css';
 import {User} from "./types/user"
 import { MessageType } from "./types/message";
 import { ActiveChat } from "./types/session";
-
-const POLL_INTERVAL_MS = 15_000;
 
 function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
@@ -26,6 +25,8 @@ function App() {
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
   const [botReply, setBotReply] = useState<{ sessionId: string; text: string } | null>(null);
   const botReplyAbort = useRef<AbortController | null>(null);
+  const botReplyRef = useRef(botReply);
+  botReplyRef.current = botReply;
   const activeSessionIdRef = useRef(activeSessionId);
   activeSessionIdRef.current = activeSessionId;
   const { t } = useTranslation();
@@ -132,23 +133,33 @@ function App() {
     }
 
     fetchMessages();
-
-    const intervalId = setInterval(() => {
-      fetchMessages();
-    }, POLL_INTERVAL_MS);
-
-    return () => clearInterval(intervalId);
   }, [activeSessionId, fetchMessages]);
 
+  const username = currentUser?.username;
   useEffect(() => {
-    if (!currentUser) return;
+    if (!username) return;
 
-    const sidebarInterval = setInterval(() => {
-      setRefreshTrigger(prev => prev + 1);
-    }, POLL_INTERVAL_MS);
+    const unsubscribe = onRealtime((event) => {
+      const openId = activeSessionIdRef.current;
 
-    return () => clearInterval(sidebarInterval);
-  }, [currentUser]);
+      if (event.type === "message") {
+        setRefreshTrigger(prev => prev + 1); 
+        const streamingHere = botReplyRef.current?.sessionId === event.session_id;
+        if (event.session_id === openId && !streamingHere) loadMessages(event.session_id);
+      } else if (event.type === "sessions") {
+        setRefreshTrigger(prev => prev + 1);
+      } else if (event.type === "connected") {
+        setRefreshTrigger(prev => prev + 1);
+        if (openId) loadMessages(openId);
+      }
+    });
+    connectRealtime();
+
+    return () => {
+      unsubscribe();
+      disconnectRealtime();
+    };
+  }, [username, loadMessages]);
 
   return (
     <Router>

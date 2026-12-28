@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from openai import AsyncOpenAI
 
+from app import realtime
 from app.database import messages_collection, sessions_collection, users_collection
 
 BOT_USERNAME = "Compass"
@@ -113,3 +114,4 @@ async def stream_reply(session: dict, username: str):
         {"_id": session["_id"]},
         {"$set": {"last_message": answer, "updated_at": now}},
     )
+    await realtime.notify([username], {"type": "message", "session_id": session_id})

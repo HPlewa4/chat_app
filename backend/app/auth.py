@@ -42,6 +42,13 @@ def create_token(username: str) -> str:
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
+def username_from_token(token: str) -> str | None:
+    try:
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])["sub"]
+    except (jwt.PyJWTError, KeyError):
+        return None
+
+
 def get_current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str:
     if creds is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not logged in")

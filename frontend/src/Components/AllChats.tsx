@@ -34,7 +34,20 @@ const AllChats: React.FC<AllChatsProps> = ({
   activeSessionIdRef.current = activeSessionId;
   const { t } = useTranslation();
 
+  const searchSeq = useRef(0);
+
+  const clearSearch = () => {
+    searchSeq.current += 1;
+    setUsers([]);
+    setSearchKey(k => k + 1);
+  };
+
+  useEffect(() => {
+    clearSearch();
+  }, [activeSessionId]);
+
   const searchUsers = async (query: string) => {
+    const seq = ++searchSeq.current;
     if (!query.trim() || !currentUser?.email) {
       setUsers([]);
       return;
@@ -48,7 +61,7 @@ const AllChats: React.FC<AllChatsProps> = ({
         },
       });
 
-      setUsers(res.data);
+      if (seq === searchSeq.current) setUsers(res.data);
     } catch (err) {
       console.error(err);
     }
@@ -84,8 +97,7 @@ const AllChats: React.FC<AllChatsProps> = ({
         setActiveSessions(prev => [session, ...prev]);
       }
 
-      setUsers([]);
-      setSearchKey(k => k + 1);
+      clearSearch();
     } catch (err) {
       console.error("Failed to start session:", err);
     }

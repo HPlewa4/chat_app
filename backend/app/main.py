@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app import bot
 from fastapi.middleware.cors import CORSMiddleware
+from app import realtime
 from app.routes import user_routes, chat_routes, upload_routes
 import os
 
@@ -31,3 +32,4 @@ async def health_check():
 app.include_router(user_routes.router, prefix="/users")
 app.include_router(chat_routes.router, prefix="/chat")
 app.include_router(upload_routes.router, prefix="/uploads")
+app.include_router(realtime.router)
