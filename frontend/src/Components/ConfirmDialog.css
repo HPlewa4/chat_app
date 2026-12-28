@@ -1,0 +1,41 @@
+.confirm-card {
+  width: min(360px, 92vw);
+  gap: 20px;
+}
+
+.confirm-message {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-main);
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.confirm-actions button {
+  width: auto;
+  margin: 0;
+  padding: 8px 16px;
+}
+
+.confirm-cancel {
+  background: var(--button-color);
+  color: var(--text-main);
+}
+
+.confirm-cancel:hover {
+  background: var(--button-color-hover);
+}
+
+.confirm-danger {
+  background: #da3633;
+  color: #fff;
+}
+
+.confirm-danger:hover {
+  background: #f85149;
+}

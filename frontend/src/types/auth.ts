@@ -4,4 +4,5 @@ export interface AuthResponse {
   email: string;
   id?: string;
   profile_pic?: string;
+  token: string;
 }

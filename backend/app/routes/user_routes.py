@@ -1,7 +1,9 @@
-from fastapi import APIRouter, HTTPException, Query, status, UploadFile, File
+import asyncio
+from fastapi import APIRouter, Depends, HTTPException, Query, status, UploadFile, File
 from app.database import avatars_collection, users_collection
 from app.models.user_models import UserRegister, UserLogin, UserSearch
-from app.auth import hash_password, verify_password
+from app import bot
+from app.auth import create_token, get_current_user, hash_password, verify_password
 from uuid import uuid4
 
 
@@ -16,6 +18,9 @@ ALLOWED_IMAGE_TYPES = {
 
 @router.post("/register")
 async def register_user(user: UserRegister):
+    if bot.is_bot(user.username):
+        raise HTTPException(status_code=400, detail="This username is reserved")
+
     existing_user = await users_collection.find_one({
         "$or": [
             {"email": user.email},
@@ -29,7 +34,7 @@ async def register_user(user: UserRegister):
             detail="Username or Email already registered"
         )
 
-    hashed_pw = hash_password(user.password)
+    hashed_pw = await asyncio.to_thread(hash_password, user.password)
     new_user = {
         "username": user.username,
         "email": user.email,
@@ -41,14 +46,15 @@ async def register_user(user: UserRegister):
     return {
         "message": "User registered successfully",
         "username": user.username,
-        "id": str(result.inserted_id)
+        "id": str(result.inserted_id),
+        "token": create_token(user.username),
     }
     
 @router.post("/login")
 async def login_user(user: UserLogin):
     db_user = await users_collection.find_one({"email": user.email})
     
-    if not db_user or not verify_password(user.password, db_user["password"]):
+    if not db_user or not await asyncio.to_thread(verify_password, user.password, db_user["password"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
@@ -58,13 +64,14 @@ async def login_user(user: UserLogin):
         "message": "Login successful",
         "email": db_user["email"],
         "username": db_user["username"],
-        "profile_pic": db_user.get("profile_pic")
+        "profile_pic": db_user.get("profile_pic"),
+        "token": create_token(db_user["username"]),
     }
 
 @router.get("/search", response_model=list[UserSearch])
 async def search_users(
     q: str = Query(...),
-    current_email: str = Query(...)
+    me: str = Depends(get_current_user),
 ):
     users = await users_collection.find(
         {
@@ -76,8 +83,8 @@ async def search_users(
                     }
                 },
                 {
-                    "email": {
-                        "$ne": current_email
+                    "username": {
+                        "$nin": [me, bot.BOT_USERNAME]
                     }
                 }
             ]
@@ -94,10 +101,10 @@ async def search_users(
 
 @router.post("/avatar")
 async def upload_avatar(
-    email: str,
-    file: UploadFile = File(...)
+    file: UploadFile = File(...),
+    me: str = Depends(get_current_user),
 ):
-    db_user = await users_collection.find_one({"email": email})
+    db_user = await users_collection.find_one({"username": me})
 
     if not db_user:
         raise HTTPException(
@@ -121,6 +128,7 @@ async def upload_avatar(
     extension = ALLOWED_IMAGE_TYPES[file.content_type]
     filename = f"{uuid4()}{extension}"
 
+    email = db_user["email"]
     await avatars_collection.update_one(
         {"email": email},
         {
@@ -136,7 +144,7 @@ async def upload_avatar(
     profile_pic = f"avatars/{filename}"
 
     await users_collection.update_one(
-        {"email": email},
+        {"_id": db_user["_id"]},
         {
             "$set": {
                 "profile_pic": profile_pic

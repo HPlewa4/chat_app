@@ -44,13 +44,15 @@ const UserBar: React.FC<UserBarProps> = ({ currentUser, setCurrentUser }) => {
           </div>
         </div>
 
-          <button
-            onClick={handleOpenSettings}
-            className="logout-button"
-            title={t("settings.settings")}
-          >
-            <Settings size={16} />
-          </button>
+          {!openSettings && (
+            <button
+              onClick={handleOpenSettings}
+              className="logout-button"
+              title={t("settings.settings")}
+            >
+              <Settings size={16} />
+            </button>
+          )}
 
       </div>
       {openSettings && 

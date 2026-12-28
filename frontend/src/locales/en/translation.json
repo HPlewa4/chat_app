@@ -22,7 +22,8 @@
     "registerHere": "Register here",
     "passwordsDoNotMatch": "Passwords do not match!",
     "accountCreated": "Account created!",
-    "authenticationFailed": "Authentication failed"
+    "authenticationFailed": "Authentication failed",
+    "pleaseWait": "Please wait..."
   },
   "search": {
     "loadingProfile": "Loading user profile...",
@@ -35,16 +36,29 @@
     "login": "Log In",
     "logout": "Log out"
   },
-
   "chatInput": {
     "placeholder": "Type a message..."
+  },
+  "attachment": {
+    "attach": "Attach a file",
+    "remove": "Remove",
+    "captionPlaceholder": "Add a caption...",
+    "dropHere": "Drop a file to send",
+    "tooBig": "File must be 10 MB or smaller",
+    "failed": "Couldn't send the file. Try again.",
+    "download": "Download",
+    "close": "Close",
+    "sending": "Sending…"
   },
   "chatSettings": {
     "title": "Chat Settings",
     "description": "Customize your chat experience here:",
     "bgColor": "Chat Background",
-    "yourMSG":"Your Messages",
-    "otherMSG":"Other User Messages"
+    "yourMSG": "Your Messages",
+    "otherMSG": "Other User Messages",
+    "theme": "Theme",
+    "saveFailed": "Failed to save theme.",
+    "saveSuccess": "Theme saved."
   },
   "settings": {
     "title": "Settings",
@@ -56,5 +70,39 @@
     "uploading": "Uploading...",
     "changePhoto": "Upload new profile picture",
     "avatarFail": "Failed to upload image."
+  },
+  "group": {
+    "memberCount_one": "{{count}} member",
+    "memberCount_other": "{{count}} members",
+    "newGroup": "New group",
+    "title": "Create a group",
+    "namePlaceholder": "Group name",
+    "searchPlaceholder": "Add people...",
+    "remove": "Remove",
+    "pickAtLeast_one": "Pick at least {{count}} person",
+    "pickAtLeast_other": "Pick at least {{count}} people",
+    "create": "Create group",
+    "creating": "Creating...",
+    "cancel": "Cancel",
+    "createFailed": "Failed to create group.",
+    "addMember": "Add people",
+    "addMemberTitle": "Add people to {{name}}",
+    "adding": "Adding...",
+    "addFailed": "Failed to add member.",
+    "changePhoto": "Change group photo",
+    "saveName": "Save",
+    "members": "Members",
+    "you": "(you)",
+    "admin": "Admin",
+    "kick": "Remove from group",
+    "kickConfirm": "Remove {{name}} from the group?",
+    "leave": "Leave group",
+    "leaveConfirm": "Leave \"{{name}}\"? You won't see its messages anymore.",
+    "actionFailed": "Something went wrong.",
+    "kickSuccess": "Removed {{name}} from the group.",
+    "leftSuccess": "You left \"{{name}}\"."
+  },
+  "bot": {
+    "replyFailed": "Compass couldn't answer. Please try again."
   }
 }

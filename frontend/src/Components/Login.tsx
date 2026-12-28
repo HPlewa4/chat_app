@@ -1,9 +1,10 @@
 import React, { useState, ChangeEvent, JSX } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import API from "../api";
+import API, { TOKEN_KEY } from "../api";
 import {User} from "../types/user"
 import { AuthResponse } from "../types/auth";
+import { toast } from "./Toast/toast";
 
 interface LoginProps {
   setCurrentUser: (user: any) => void;
@@ -16,17 +17,23 @@ export default function Login({ setCurrentUser }: LoginProps): JSX.Element {
   const [username, setUsername] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [confirmPassword, setConfirmPassword] = useState<string>("");
+  const [loading, setLoading] = useState<boolean>(false);
 
   const navigate = useNavigate();
   const { t } = useTranslation();
 
   const handleAuth = async (): Promise<void> => {
+    if (loading) return;
+
+    if (isRegistering && password !== confirmPassword) {
+      toast.error(t("login.passwordsDoNotMatch"));
+      return;
+    }
+
+    setLoading(true);
+
     try {
       if (isRegistering) {
-        if (password !== confirmPassword) {
-          alert(t("login.passwordsDoNotMatch"));
-          return;
-        }
 
         const response = await API.post<AuthResponse>("/users/register", {
           username,
@@ -34,6 +41,7 @@ export default function Login({ setCurrentUser }: LoginProps): JSX.Element {
           password,
           confirm_password: confirmPassword,
         });
+        localStorage.setItem(TOKEN_KEY, response.data.token);
 
         const loggedInUser: User = {
           username: response.data.username || username,
@@ -42,13 +50,13 @@ export default function Login({ setCurrentUser }: LoginProps): JSX.Element {
 
         setCurrentUser(loggedInUser);
         navigate("/");
-        alert(t("login.accountCreated"));
-        
+
       } else {
         const response = await API.post<AuthResponse>("/users/login", {
           email,
           password,
         });
+        localStorage.setItem(TOKEN_KEY, response.data.token);
 
         const loggedInUser: User = {
           username: response.data.username,
@@ -65,7 +73,9 @@ export default function Login({ setCurrentUser }: LoginProps): JSX.Element {
       const errorDetail =
         error.response?.data?.detail || t("login.authenticationFailed");
 
-      alert(errorDetail);
+      toast.error(errorDetail);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -131,10 +141,12 @@ export default function Login({ setCurrentUser }: LoginProps): JSX.Element {
           />
         )}
 
-        <button onClick={handleAuth}>
-          {isRegistering
-            ? t("login.registerButton")
-            : t("login.loginButton")}
+        <button onClick={handleAuth} disabled={loading}>
+          {loading
+            ? t("login.pleaseWait")
+            : isRegistering
+              ? t("login.registerButton")
+              : t("login.loginButton")}
         </button>
       </div>
 

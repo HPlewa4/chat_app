@@ -2,9 +2,19 @@ import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import "./ChatSettings.css";
 import API from "../../api";
+import GroupSettings from "./GroupSettings";
+import { User } from "../../types/user";
+import { ActiveChat } from "../../types/session";
+import { toast } from "../Toast/toast";
+import { onRealtime } from "../../realtime";
 
 interface ChatSettingsProps {
   activeSessionId: string | null;
+  activeChat: ActiveChat | null;
+  currentUser: User | null;
+  onChatUpdated: (chat: ActiveChat) => void;
+  onLeftChat: () => void;
+  onAddMember: () => void;
 }
 
 const DEFAULT_THEME = {
@@ -13,7 +23,14 @@ const DEFAULT_THEME = {
   message_other: "#153668",
 };
 
-const ChatSettings: React.FC<ChatSettingsProps> = ({ activeSessionId }) => {
+const ChatSettings: React.FC<ChatSettingsProps> = ({
+  activeSessionId,
+  activeChat,
+  currentUser,
+  onChatUpdated,
+  onLeftChat,
+  onAddMember,
+}) => {
   const { t } = useTranslation();
 
   const [chatBg, setChatBg] = useState(DEFAULT_THEME.chat_bg);
@@ -39,6 +56,13 @@ const ChatSettings: React.FC<ChatSettingsProps> = ({ activeSessionId }) => {
       otherColor
     );
   };
+
+  const [themeVersion, setThemeVersion] = useState(0);
+  useEffect(() => onRealtime((event) => {
+    if (event.type === "theme" && event.session_id === activeSessionId) {
+      setThemeVersion(v => v + 1);
+    }
+  }), [activeSessionId]);
 
   useEffect(() => {
     if (!activeSessionId) return;
@@ -77,7 +101,7 @@ const ChatSettings: React.FC<ChatSettingsProps> = ({ activeSessionId }) => {
     };
 
     loadTheme();
-  }, [activeSessionId]);
+  }, [activeSessionId, themeVersion]);
 
   const saveTheme = async () => {
     if (!activeSessionId) return;
@@ -96,15 +120,28 @@ const ChatSettings: React.FC<ChatSettingsProps> = ({ activeSessionId }) => {
         throw new Error("Failed to save theme");
       }
 
+      toast.success(t("chatSettings.saveSuccess"));
     } catch (err) {
       console.error(err);
-      alert("Failed to save theme.");
+      toast.error(t("chatSettings.saveFailed"));
     }
   };
 
   return (
     <div className="chat-settings">
       <h3>{t("chatSettings.title")}</h3>
+
+      {activeChat?.isGroup && currentUser && (
+        <GroupSettings
+          chat={activeChat}
+          currentUser={currentUser}
+          onChatUpdated={onChatUpdated}
+          onLeftChat={onLeftChat}
+          onAddMember={onAddMember}
+        />
+      )}
+
+      <h4 className="settings-heading">{t("chatSettings.theme")}</h4>
       <p>{t("chatSettings.description")}</p>
 
       <div className="setting-group">

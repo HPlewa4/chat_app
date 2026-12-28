@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { User as UserIcon, Ellipsis } from 'lucide-react';
+import { User as UserIcon, Users as UsersIcon, Ellipsis, X } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import './ConversationBar.css';
 import {User} from "../../types/user"
@@ -10,16 +10,22 @@ import { API_BASE_URL } from '../../api';
 interface ConversationBarProps {
   currentUser: User | null;
   setCurrentUser: (user: User | null) => void;
-  otherUser: string;
-  otherUserProfilePic?: string;
+  title: string;
+  isGroup: boolean;
+  memberCount: number;
+  profilePic?: string;
   onToggleSettings?: () => void;
+  settingsOpen?: boolean;
 }
 
 const ConversationBar: React.FC<ConversationBarProps> = ({
   currentUser,
-  otherUser,
+  title,
+  isGroup,
+  memberCount,
   onToggleSettings,
-  otherUserProfilePic
+  settingsOpen,
+  profilePic
 }) => {
   const { t } = useTranslation();
 
@@ -27,12 +33,14 @@ const ConversationBar: React.FC<ConversationBarProps> = ({
     <div className="main-bar">
       <div className="user-section">
         <div className="user-icon-container">
-            {otherUserProfilePic ? (
+            {profilePic ? (
               <img
-                src={`${API_BASE_URL}/uploads/${otherUserProfilePic}`}
-                alt={otherUser}
+                src={`${API_BASE_URL}/uploads/${profilePic}`}
+                alt={title}
                 className="profile-picture"
               />
+            ) : isGroup ? (
+              <UsersIcon size={18} color="white" />
             ) : (
               <UserIcon size={18} color="white" />
             )}
@@ -40,8 +48,13 @@ const ConversationBar: React.FC<ConversationBarProps> = ({
 
         <div className="user-info">
           <span className="username">
-            {otherUser}
+            {title}
           </span>
+          {isGroup && (
+            <span className="last-message">
+              {t("group.memberCount", { count: memberCount })}
+            </span>
+          )}
         </div>
       </div>
 
@@ -49,8 +62,9 @@ const ConversationBar: React.FC<ConversationBarProps> = ({
         <button
           onClick={onToggleSettings}
           className="conversation-button"
+          title={settingsOpen ? t("settings.close") : t("chatSettings.title")}
         >
-          <Ellipsis size={16} />
+          {settingsOpen ? <X size={16} /> : <Ellipsis size={16} />}
         </button>
       ) : (
         <Link to="/login" className="login-link">
